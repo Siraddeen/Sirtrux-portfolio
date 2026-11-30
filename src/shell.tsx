@@ -1,6 +1,7 @@
 import { Boxes, Menu, Moon, Sun, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useWebsite } from './cms'
 import { profile } from './data'
 
 const nav = [
@@ -24,6 +25,7 @@ export function Brand() {
   )
 }
 export function Shell() {
+  const site = useWebsite()
   const { pathname } = useLocation()
   const [menu, setMenu] = useState(false)
   const [theme, setTheme] = useState(() => {
@@ -110,6 +112,7 @@ export function Shell() {
           </div>
           <small>© {new Date().getFullYear()} R. Siraddeen</small>
         </div>
+        {site?.footer && <p className="wrap">{site.footer}</p>}
       </footer>
     </>
   )

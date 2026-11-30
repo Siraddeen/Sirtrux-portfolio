@@ -1,9 +1,11 @@
 import { defineConfig } from '@playwright/test'
-export const portfolioTestOrigin = 'http://127.0.0.1:5193'
-export const studioTestOrigin = 'http://127.0.0.1:5194'
+const portfolioPort = process.env.SIRTRUX_TEST_PORTFOLIO_PORT ?? '58173'
+const studioPort = process.env.SIRTRUX_TEST_STUDIO_PORT ?? '58174'
+export const portfolioTestOrigin = 'http://127.0.0.1:' + portfolioPort
+export const studioTestOrigin = 'http://127.0.0.1:' + studioPort
 const env = {
-  SIRTRUX_PORTFOLIO_PORT: '5193',
-  SIRTRUX_STUDIO_PORT: '5194',
+  SIRTRUX_PORTFOLIO_PORT: portfolioPort,
+  SIRTRUX_STUDIO_PORT: studioPort,
   SIRTRUX_STATE_SCOPE: 'browser-tests',
 }
 export default defineConfig({
@@ -17,12 +19,18 @@ export default defineConfig({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     },
   },
-  webServer: [
-    { command: 'npm run dev -- --port 5193 --strictPort --bypass-lock', url: portfolioTestOrigin, env },
-    {
-      command: 'npm --prefix sirtrux-studio run dev -- --port 5194 --bypass-lock',
-      url: studioTestOrigin,
-      env,
-    },
-  ],
+  webServer: process.env.SIRTRUX_TEST_EXTERNAL_SERVERS
+    ? undefined
+    : [
+        {
+          command: 'npm run dev -- --port ' + portfolioPort + ' --strictPort --bypass-lock',
+          url: portfolioTestOrigin,
+          env,
+        },
+        {
+          command: 'npm --prefix sirtrux-studio run dev -- --port ' + studioPort + ' --bypass-lock',
+          url: studioTestOrigin,
+          env,
+        },
+      ],
 })

@@ -6,9 +6,11 @@ test('Studio publishes an isolated draft, updates its revision, and revokes its 
   request,
   browser,
 }) => {
-  const studio = 'http://127.0.0.1:5194'
+  const studio = 'http://127.0.0.1:' + (process.env.SIRTRUX_TEST_STUDIO_PORT ?? 58174)
   const slug = 'publishing-fixture-' + Date.now()
-  const publicPage = await browser.newPage({ baseURL: 'http://127.0.0.1:5193' })
+  const publicPage = await browser.newPage({
+    baseURL: 'http://127.0.0.1:' + (process.env.SIRTRUX_TEST_PORTFOLIO_PORT ?? 58173),
+  })
   try {
     await page.goto(studio + '/projects/new')
     await expect(page.getByRole('heading', { name: 'Studio demo' })).toBeVisible()

@@ -272,3 +272,4 @@ select {
   border: 1px solid #3a5368;
   border-radius: 4px;
 }
+.studio-model{height:300px;width:100%;touch-action:none;border:1px solid #2e4357}.studio-model canvas{display:block}

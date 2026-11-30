@@ -1,6 +1,6 @@
 # SIRTRUX Engineering Platform
 
-R. Siraddeen’s mechanical engineering and CAD automation portfolio. The V2.0.0 local release candidate includes an interactive engineering workspace, project gallery, drawing viewers, a motion lab, a benchmark dashboard, and optional Supabase-backed editing.
+R. Siraddeen’s mechanical engineering and CAD automation portfolio. The V2.1.0 local release candidate includes an interactive engineering workspace, project gallery, drawing viewers, a motion lab, a benchmark dashboard, and optional Supabase-backed editing.
 
 ## Start locally
 
@@ -47,3 +47,12 @@ The shared TypeScript contracts compile into identical versioned npm archives in
 - [V2 baseline audit](docs/V1_BASELINE_AUDIT.md)
 - [V2 implementation report](docs/V2_IMPLEMENTATION_REPORT.md)
 - [V2 master specification](docs/V2_MASTER_SPECIFICATION.md)
+
+
+## V2.1 publishing
+
+Studio publishes screenshot galleries, independent Lab entries, technical documentation, YouTube videos, benchmark reports, and website content. Upload and review gallery and CMS artwork in Asset Library before approval. Publish a project before linking it to a documentation, video or featured-content revision.
+
+Windows systems that reserve the default development ports can use alternate matching ports. Set SIRTRUX_PORTFOLIO_PORT and SIRTRUX_STUDIO_PORT consistently in both shell sessions and pass --port to the Portfolio Vite command. Browser test ports are separately configurable using SIRTRUX_TEST_PORTFOLIO_PORT and SIRTRUX_TEST_STUDIO_PORT.
+
+[Baseline audit](docs/V2.1_BASELINE_AUDIT.md) · [V2.1 implementation report](docs/V2.1_IMPLEMENTATION_REPORT.md)

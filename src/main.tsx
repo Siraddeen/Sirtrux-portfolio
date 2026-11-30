@@ -11,6 +11,7 @@ const Home = lazy(() => import('./home'))
 const Gallery = lazy(() => import('./gallery'))
 const Detail = lazy(() => import('./detail'))
 const Workspace = lazy(() => import('./workspace'))
+const LabEntry = lazy(() => import('./independent-lab'))
 const Info = lazy(() => import('./info'))
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 60_000 } } })
 
@@ -50,6 +51,7 @@ function App() {
             <Route path="projects" element={<Gallery />} />
             <Route path="projects/:slug" element={<Detail />} />
             <Route path="lab" element={<Gallery lab />} />
+            <Route path="lab/entries/:slug" element={<LabEntry />} />
             <Route path="lab/:slug" element={<Workspace lab />} />
             <Route path="workspace/:slug" element={<Workspace />} />
             {['sirtrux', 'benchmarks', 'about', 'contact', 'unauthorized'].map((path) => (

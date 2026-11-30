@@ -1,5 +1,6 @@
 import { Grid2X2, List, Search } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { LabCards } from './independent-lab'
 import { ProjectCard } from './cards'
 import { hasModel } from './data'
 import { useProjects } from './repository'
@@ -62,6 +63,7 @@ export default function Gallery({ lab = false }: { lab?: boolean }) {
             : 'Browse parts, assemblies, mechanisms, and engineering drawings.'}
         </p>
       </div>
+      {lab && <LabCards />}
       <div className="gallery-tools">
         <Link className="button" to="/workspace/local-import">
           Inspect a local model

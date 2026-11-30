@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { Box, Braces, DraftingCompass, Layers, Move3d, ScanLine } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router-dom'
 import { ProjectCard } from './cards'
+import { useMediaUrl, useWebsite } from './cms'
 import { useProjects } from './repository'
 import { LoadState } from './shell'
 
@@ -16,6 +18,19 @@ const capabilities = [
 export default function Home() {
   const { data, isError } = useProjects()
   const reduced = useReducedMotion()
+  const site = useWebsite()
+  const hero = useMediaUrl(site?.heroImage)
+  useEffect(() => {
+    const originalTitle = document.title
+    const meta = document.querySelector<HTMLMetaElement>('meta[name=description]')
+    const originalDescription = meta?.content
+    if (site?.seoTitle) document.title = site.seoTitle
+    if (meta && site?.seoDescription) meta.content = site.seoDescription
+    return () => {
+      document.title = originalTitle
+      if (meta && originalDescription !== undefined) meta.content = originalDescription
+    }
+  }, [site?.seoTitle, site?.seoDescription])
   return (
     <>
       <section className="hero">
@@ -28,13 +43,22 @@ export default function Home() {
             <p className="eyebrow identity">
               <span /> R. Siraddeen · Mechanical & software engineering
             </p>
-            <h1>
-              Engineering beyond
-              <br className="hero-break" /> conventional <em>design.</em>
-            </h1>
+            {site?.heroSubtitle && <p className="eyebrow">{site.heroSubtitle}</p>}
+            {site?.heroTitle ? (
+              <h1>{site.heroTitle}</h1>
+            ) : (
+              <h1>
+                Engineering beyond
+                <br className="hero-break" /> conventional <em>design.</em>
+              </h1>
+            )}
             <p className="lead">
-              Mechanical design, intelligent CAD automation, and interactive 3D. Explore the parts,
-              assemblies, and mechanisms behind SIRTRUX.
+              {site?.heroDescription ?? (
+                <>
+                  Mechanical design, intelligent CAD automation, and interactive 3D. Explore the parts,
+                  assemblies, and mechanisms behind SIRTRUX.
+                </>
+              )}
             </p>
             <div className="actions">
               <Link className="button primary" to="/projects">
@@ -45,25 +69,31 @@ export default function Home() {
               </Link>
             </div>
           </motion.div>
-          <figure className="hero-figure">
-            <div className="figure-top">
-              <span>
-                <span className="live-dot" /> MODEL PREVIEW
-              </span>
-              <span>ISOMETRIC</span>
-            </div>
-            <Link className="hero-model" to="/workspace/slider-crank">
-              <img
-                src="/renders/slider-crank.webp"
-                alt="Procedural slider-crank assembly with a copper crank, steel rod, and cylindrical piston"
-                fetchPriority="high"
-              />
-            </Link>
-            <figcaption>
-              <span>Slider-crank mechanism</span>
-              <small>Procedural fixture</small>
-            </figcaption>
-          </figure>
+          {hero ? (
+            <figure className="hero-figure">
+              <img src={hero} alt="SIRTRUX engineering highlight" />
+            </figure>
+          ) : (
+            <figure className="hero-figure">
+              <div className="figure-top">
+                <span>
+                  <span className="live-dot" /> MODEL PREVIEW
+                </span>
+                <span>ISOMETRIC</span>
+              </div>
+              <Link className="hero-model" to="/workspace/slider-crank">
+                <img
+                  src="/renders/slider-crank.webp"
+                  alt="Procedural slider-crank assembly with a copper crank, steel rod, and cylindrical piston"
+                  fetchPriority="high"
+                />
+              </Link>
+              <figcaption>
+                <span>Slider-crank mechanism</span>
+                <small>Procedural fixture</small>
+              </figcaption>
+            </figure>
+          )}
         </div>
       </section>
       <div className="cap-strip">
@@ -88,8 +118,10 @@ export default function Home() {
         </div>
         {data ? (
           <div className="cards">
-            {data
-              .filter((p) => p.featured)
+            {(site?.featuredProjects
+              ? site.featuredProjects.flatMap((slug) => data.filter((p) => p.slug === slug))
+              : data.filter((p) => p.featured)
+            )
               .slice(0, 3)
               .map((p) => (
                 <ProjectCard key={p.slug} project={p} />

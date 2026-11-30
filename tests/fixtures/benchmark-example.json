@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "title": "Example benchmark report",
+  "runId": "development-fixture-001",
+  "provenance": "fixture",
+  "methodology": "Synthetic workflow record for exercising the import UI.",
+  "total": 5,
+  "successful": 4,
+  "failed": 1
+}

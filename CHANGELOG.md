@@ -15,3 +15,9 @@
 - Added structured revision authoring, staged media, transactional publication and dynamic Lab visibility.
 - Added versioned shared contracts and imported fixed, revolute and prismatic motion.
 - Added dual-app publishing and PostgreSQL authorization acceptance checks.
+
+## V2.1.0 local release candidate
+
+- Added a reusable asset library with screenshot gallery authoring and private GLB inspection.
+- Added revisioned Lab, benchmark, documentation, video and website content publishing.
+- Added editor-authorized CMS operations, independent public projections, publication audit and additional acceptance checks.

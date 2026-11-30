@@ -16,7 +16,9 @@ import {
 } from './repository'
 import '@fontsource-variable/inter'
 import './style.css'
+import ProjectImages from './project-images'
 import MechanismEditor from './mechanism'
+import { AssetLibrary, CmsManager, Publication, cmsModules } from './cms'
 
 const fields = [
   ['title', 'Title'],
@@ -145,6 +147,33 @@ function App() {
             <FileText size={17} />
             Projects
           </Link>
+          <Link to="/assets">Asset Library</Link>
+          <Link to="/models">3D Models</Link>
+          <Link to="/drawings">Engineering Drawings</Link>
+          <Link to="/assemblies">Assemblies</Link>
+          <Link to="/mechanisms">Mechanisms</Link>
+          {cmsModules.map(([kind, title]) => (
+            <Link
+              key={kind}
+              to={
+                '/' +
+                (kind === 'benchmark'
+                  ? 'benchmarks'
+                  : kind === 'video'
+                    ? 'videos'
+                    : kind === 'document'
+                      ? 'documentation'
+                      : kind === 'website'
+                        ? 'content'
+                        : kind)
+              }
+            >
+              {title}
+            </Link>
+          ))}
+          <Link to="/publication">Publication Queue</Link>
+          <Link to="/audit">Audit History</Link>
+          <Link to="/settings">Settings</Link>
           <Link to="/projects/new">
             <UploadCloud size={17} />
             New project
@@ -162,6 +191,44 @@ function App() {
           <Route path="projects" element={<Dashboard projects />} />
           <Route path="projects/new" element={<Editor key="new" />} />
           <Route path="projects/:id" element={<EditorRoute />} />
+          <Route path="projects/:id/edit" element={<EditorRoute />} />
+          <Route path="assets" element={<AssetLibrary />} />
+          <Route path="models" element={<AssetLibrary key="models" kind="model" title="3D Models" />} />
+          <Route
+            path="drawings"
+            element={<AssetLibrary key="drawings" kind="pdf" title="Engineering Drawings" />}
+          />
+          <Route path="assemblies" element={<Dashboard projects focus="assembly" />} />
+          <Route path="mechanisms" element={<Dashboard projects focus="motion" />} />
+          {cmsModules.map(([kind, title]) => (
+            <Route
+              key={kind}
+              path={
+                kind === 'benchmark'
+                  ? 'benchmarks'
+                  : kind === 'video'
+                    ? 'videos'
+                    : kind === 'document'
+                      ? 'documentation'
+                      : kind === 'website'
+                        ? 'content'
+                        : kind
+              }
+              element={<CmsManager key={kind} kind={kind} title={title} />}
+            />
+          ))}
+          <Route path="publication" element={<Publication />} />
+          <Route path="audit" element={<Publication audit />} />
+          <Route
+            path="settings"
+            element={
+              <>
+                <h1>Settings</h1>
+                <p>{local ? 'Loopback demonstration mode' : 'Supabase editor mode'}</p>
+                <Link to="/content">Edit public website content</Link>
+              </>
+            }
+          />
           <Route
             path="*"
             element={
@@ -282,13 +349,21 @@ function useRecords() {
   }, [])
   return { data, error }
 }
-function Dashboard({ projects = false }: { projects?: boolean }) {
+function Dashboard({ projects = false, focus }: { projects?: boolean; focus?: 'assembly' | 'motion' }) {
   const { data, error } = useRecords()
   return (
     <>
       <header className="section-head">
         <div>
-          <h1>{projects ? 'Projects' : 'Engineering publishing'}</h1>
+          <h1>
+            {focus === 'assembly'
+              ? 'Assemblies'
+              : focus === 'motion'
+                ? 'Mechanisms'
+                : projects
+                  ? 'Projects'
+                  : 'Engineering publishing'}
+          </h1>
           <p>Author project records and manage their public revisions.</p>
         </div>
         <Link className="primary button" to="/projects/new">
@@ -321,14 +396,16 @@ function Dashboard({ projects = false }: { projects?: boolean }) {
               <p>There are no projects in this Studio yet.</p>
             ) : (
               <ul>
-                {data.map((r) => (
-                  <li key={r.id}>
-                    <Link to={'/projects/' + r.id}>
-                      {(r.draft ?? r.published)?.title ?? 'Untitled project'}
-                    </Link>
-                    <span>{r.archived ? 'Archived' : r.published ? 'Published' : 'Draft'}</span>
-                  </li>
-                ))}
+                {data
+                  .filter((r) => !focus || (r.draft ?? r.published)?.[focus])
+                  .map((r) => (
+                    <li key={r.id}>
+                      <Link to={'/projects/' + r.id}>
+                        {(r.draft ?? r.published)?.title ?? 'Untitled project'}
+                      </Link>
+                      <span>{r.archived ? 'Archived' : r.published ? 'Published' : 'Draft'}</span>
+                    </li>
+                  ))}
               </ul>
             )}
           </section>
@@ -603,6 +680,13 @@ function Editor({ initial }: { initial?: RecordData }) {
             </div>
           ))}
         </fieldset>
+        <ProjectImages
+          paths={project.gallery ?? []}
+          cover={project.assets?.image}
+          disabled={busy || !!record?.archived}
+          onChange={(gallery) => update({ gallery })}
+          onCover={(image) => update({ assets: { ...project.assets, image } })}
+        />
         {(project.assets?.model || project.model) && (
           <MechanismEditor
             value={project.mechanism}

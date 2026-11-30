@@ -1121,3 +1121,5 @@ textarea {
   gap: 8px;
   align-items: center;
 }
+.lab-screenshot img{display:block;max-width:100%;max-height:620px;margin-block:1rem;object-fit:contain}.benchmark-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}.benchmark-facts dd{margin:0}.benchmark-facts dt{font-size:.85em;color:var(--muted)}
+.engineering-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}.engineering-images img{width:100%;aspect-ratio:16/10;object-fit:contain;background:var(--surface);border:1px solid var(--line);border-radius:6px}

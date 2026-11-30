@@ -1,8 +1,8 @@
 {
   "name": "SIRTRUX Engineering Platform",
-  "targetVersion": "2.0.0",
+  "targetVersion": "2.1.0",
   "channel": "local-release-candidate",
   "applications": {"portfolio":".","studio":"sirtrux-studio"},
-  "contracts": "@sirtrux/contracts@2.0.0",
-  "acceptanceReport": "docs/V2_IMPLEMENTATION_REPORT.md"
+  "contracts": "@sirtrux/contracts@2.1.0",
+  "acceptanceReport": "docs/V2.1_IMPLEMENTATION_REPORT.md"
 }

@@ -3,6 +3,8 @@ import { Download, Minus, Plus, RotateCcw } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { Link, useParams } from 'react-router-dom'
 import { hasModel } from './data'
+import ProjectImages from './project-images'
+import CmsProjectContent from './cms-project-content'
 import { ProjectCard } from './cards'
 import Comparison from './comparison'
 import { useProjects } from './repository'
@@ -82,6 +84,8 @@ export default function Detail() {
           <a href={project.verification}>Open verification report</a>
         </p>
       )}
+      {!!project.gallery?.length && <ProjectImages paths={project.gallery} title={project.title} />}
+      <CmsProjectContent slug={project.slug} />
       {!!related.length && (
         <section className="section">
           <h2>Related engineering work</h2>

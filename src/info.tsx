@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { Github, Linkedin, Mail, Play } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
+import CmsBenchmarks from './cms-benchmarks'
+import { useCms, useWebsite } from './cms'
 import { profile } from './data'
 import { configError, supabase } from './repository'
 
@@ -23,6 +25,7 @@ const example = benchmarkSchema.parse({
   provenance: 'illustrative',
 })
 export default function Info({ page }: { page: string }) {
+  const site = useWebsite()
   if (page === 'benchmarks') return <Benchmarks />
   if (page === 'sirtrux') return <Technology />
   if (page === 'contact')
@@ -31,12 +34,13 @@ export default function Info({ page }: { page: string }) {
         <p className="eyebrow">Contact</p>
         <h1>Get in touch</h1>
         <p className="lead">
-          Contact R. Siraddeen about mechanical engineering, CAD automation, or software projects.
+          {site?.contactDescription ??
+            'Contact R. Siraddeen about mechanical engineering, CAD automation, or software projects.'}
         </p>
         <div className="contact-links">
-          <a className="button primary" href={'mailto:' + profile.email}>
+          <a className="button primary" href={'mailto:' + (site?.contactEmail ?? profile.email)}>
             <Mail size={18} />
-            {profile.email}
+            {site?.contactEmail ?? profile.email}
           </a>
           <a className="button" href={profile.linkedin}>
             <Linkedin size={18} />
@@ -64,8 +68,8 @@ export default function Info({ page }: { page: string }) {
       <p className="eyebrow">About</p>
       <h1>R. Siraddeen</h1>
       <p className="lead">
-        I work across mechanical engineering and full-stack software development, with a focus on making
-        CAD workflows easier to automate and engineering geometry easier to inspect.
+        {site?.about ??
+          'I work across mechanical engineering and full-stack software development, with a focus on making CAD workflows easier to automate and engineering geometry easier to inspect.'}
       </p>
       <p>
         This portfolio brings engineering drawings, 3D models, assemblies, and mechanisms into the
@@ -84,12 +88,16 @@ export default function Info({ page }: { page: string }) {
 }
 function Technology() {
   const [watch, setWatch] = useState(false)
+  const site = useWebsite()
   return (
     <section className="wrap page">
       <div className="page-title">
         <p className="eyebrow">Technology</p>
         <h1>SIRTRUX CAD Agents</h1>
-        <p className="lead">AI-assisted geometry creation and assembly workflows for desktop CAD.</p>
+        <p className="lead">
+          {site?.technologyDescription ??
+            'AI-assisted geometry creation and assembly workflows for desktop CAD.'}
+        </p>
       </div>
       <div className="process">
         {[
@@ -131,6 +139,7 @@ function Technology() {
 }
 function Benchmarks() {
   const [illustrations, setIllustrations] = useState(false)
+  const cms = useCms('benchmark').data
   const { data, isPending, isError } = useQuery({
     queryKey: ['benchmarks'],
     queryFn: async () => {
@@ -166,9 +175,10 @@ function Benchmarks() {
         <p role="alert">Benchmark records could not be loaded.</p>
       ) : isPending ? (
         <p role="status">Loading benchmarks…</p>
-      ) : !data?.length ? (
+      ) : !data?.length && !cms?.length && !illustrations ? (
         <p className="empty">No recorded benchmark runs have been published.</p>
       ) : null}
+      <CmsBenchmarks />
       {records.map((item, i) => (
         <article className="benchmark" key={i}>
           <p className="eyebrow">{item.provenance}</p>

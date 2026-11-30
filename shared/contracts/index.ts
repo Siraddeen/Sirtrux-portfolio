@@ -7,7 +7,7 @@ export {
   type Motion,
   type JointDefinition,
 } from './motion.ts'
-import { assetsSchema } from './assets.ts'
+import { assetPattern, isAssetKind, assetsSchema } from './assets.ts'
 export {
   assetFields,
   assetMime,
@@ -39,6 +39,16 @@ export const projectSchema = z
     summary: z.string().min(1),
     date: z.iso.date(),
     assets: assetsSchema.optional(),
+    gallery: z
+      .array(
+        z
+          .string()
+          .regex(assetPattern)
+          .refine((key) => isAssetKind('image', key)),
+      )
+      .max(20)
+      .refine((keys) => new Set(keys).size === keys.length)
+      .optional(),
     lab: z.boolean().optional(),
     description: z.string().optional(),
     tags: z.array(z.string()).optional(),

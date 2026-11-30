@@ -7,6 +7,10 @@ import { projectSchema } from '@sirtrux/contracts'
 import { assetFields, assetPattern, assetMime, isAssetKind } from '@sirtrux/contracts/assets'
 import { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
 
+import { cmsKind, cmsAssetKeys } from '@sirtrux/contracts/cms'
+import { cmsState, cmsMutation } from './cms-store.ts'
+import { localApprove, localLibrary, localApprovals } from './asset-library.ts'
+
 interface RecordData {
   id: string
   draft: unknown
@@ -68,6 +72,45 @@ export function localPublishing(): Plugin {
               (await read()).flatMap((r) => (r.published ? [r.published] : [])),
             )
           }
+          if (path.startsWith('/cms/')) {
+            const mode = path.slice(5)
+            if (mode === 'editor') {
+              if (!editor) return json(res, 404, { error: 'Not found.' })
+              if (req.method === 'GET') return json(res, 200, await cmsState(base))
+              if (req.method === 'POST')
+                return json(
+                  res,
+                  200,
+                  await cmsMutation(
+                    base,
+                    JSON.parse((await body(req, 262144)).toString()),
+                    async (slug) =>
+                      (await read()).some(
+                        (record) => projectSchema.safeParse(record.published).data?.slug === slug,
+                      ),
+                  ),
+                )
+            } else if (req.method === 'GET') {
+              const kind = cmsKind.parse(mode)
+              return json(
+                res,
+                200,
+                (await cmsState(base)).records
+                  .filter((record) => record.kind === kind && record.published)
+                  .map((record) => record.published),
+              )
+            }
+            return json(res, 404, { error: 'Not found.' })
+          }
+          if (path === '/library' && editor) {
+            if (req.method === 'GET') return json(res, 200, await localLibrary(base))
+            if (req.method === 'POST')
+              return json(
+                res,
+                200,
+                await localApprove(base, JSON.parse((await body(req, 4096)).toString()).path),
+              )
+          }
           const asset = path.split('/').at(-1) ?? ''
           if (path.startsWith('/asset/') && assetPattern.test(asset)) {
             const [name, suffix] = asset.split('.')
@@ -85,9 +128,20 @@ export function localPublishing(): Plugin {
             }
             const published = (await read()).some((r) => {
               const p = projectSchema.safeParse(r.published)
-              return p.success && assetFields.some((field) => p.data.assets?.[field] === asset)
+              return (
+                p.success &&
+                (assetFields.some((field) => p.data.assets?.[field] === asset) ||
+                  p.data.gallery?.includes(asset))
+              )
             })
-            if (req.method === 'GET' && (published || editor)) {
+            const cmsPublished =
+              !published &&
+              !editor &&
+              (await cmsState(base)).records.some(
+                (record) =>
+                  record.published && cmsAssetKeys(record.kind, record.published).includes(asset),
+              )
+            if (req.method === 'GET' && (published || editor || cmsPublished)) {
               const stream = createReadStream(join(base, asset))
               stream.once('open', () => {
                 res.writeHead(200, {
@@ -141,6 +195,11 @@ export function localPublishing(): Plugin {
                 if (!isAssetKind(field, key)) throw new Error('Asset does not match ' + field)
                 await readFile(join(base, key))
               }
+            }
+            if (project.gallery?.length) {
+              const approved = await localApprovals(base)
+              if (project.gallery.some((key) => !approved.includes(key)))
+                throw new Error('Approve every gallery screenshot before publication.')
             }
             record.published = project
           } else if (command.action === 'unpublish') {
