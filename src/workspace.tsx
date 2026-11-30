@@ -1,0 +1,552 @@
+import { Box, Eye, EyeOff, Focus, Maximize, Pause, Play, RotateCcw, Upload } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Box3, Euler, Quaternion, Vector3 } from 'three'
+import { useStore } from 'zustand'
+import { createStore } from 'zustand/vanilla'
+import { hasModel, localProjects, type Project } from './data'
+import { disposeModel, makeFixture } from './geometry'
+import { fetchModel, maxModelBytes, parseModel } from './import-model'
+import { useProjects } from './repository'
+import { LoadState, NotFound } from './shell'
+import Viewer, {
+  assembly,
+  defaults,
+  type Entry,
+  type Model,
+  type Mode,
+  type Settings,
+  type Vec,
+  type View,
+} from './viewer'
+import { Boundary } from './main'
+
+const scales = { mm: 1, cm: 0.1, m: 0.001, in: 1 / 25.4 } as const
+type Unit = keyof typeof scales
+const fmt = (value: number) => Number(value.toFixed(2)).toString()
+const formatVec = (v: Vector3) => v.toArray().map(fmt).join(' × ')
+export default function Workspace({ lab = false }: { lab?: boolean }) {
+  const { slug } = useParams()
+  const { data, isError } = useProjects()
+  if (!data) return <LoadState error={isError} />
+  const project =
+    data.find((item) => item.slug === slug) ?? localProjects.find((item) => item.slug === slug)
+  if (
+    slug !== 'local-import' &&
+    (!project || !hasModel(project) || (lab && !project.motion && !project.assembly))
+  )
+    return <NotFound />
+  return <Inspection key={slug} project={project} lab={lab} />
+}
+function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
+  const isFixtureKnuckle = project?.fixture === 'knuckle'
+  const initial = useMemo(
+    () => ({ ...defaults, angle: isFixtureKnuckle ? 22 : defaults.angle, knuckle: isFixtureKnuckle }),
+    [isFixtureKnuckle],
+  )
+  const [unit, setUnit] = useState<Unit>('mm')
+  const [store] = useState(() => createStore<Settings>(() => initial))
+  const settings = useStore(store)
+  const set = store.setState
+  const [base, setBase] = useState<Model | null>(null)
+  const [imported, setImported] = useState<{ model: Model; name: string } | null>(null)
+  const [collapsed, setCollapsed] = useState<string[]>([])
+  const [loading, setLoading] = useState('')
+  const [error, setError] = useState('')
+  const [panels, setPanels] = useState({ tree: true, properties: true })
+  const active = imported?.model ?? base
+  const entries = useMemo(() => (active ? assembly(active.root) : []), [active])
+  const activeObject = entries.find((entry) => entry.id === settings.selected)
+  const stage = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const request = useRef(0)
+  const mounted = useRef(false)
+  const [readout, setReadout] = useState(initial.angle)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      request.current++
+    }
+  }, [])
+  useEffect(() => {
+    const controller = new AbortController()
+    let item: Model | null = null
+    if (project?.fixture) {
+      item = makeFixture(project.fixture)
+      setBase(item)
+    } else if (project?.model) {
+      setLoading('Downloading approved model…')
+      fetchModel(project.model, controller.signal)
+        .then((root) => {
+          if (controller.signal.aborted) {
+            disposeModel(root)
+            return
+          }
+          item = { root }
+          setBase(item)
+        })
+        .catch((reason) => {
+          if (!controller.signal.aborted) setError(String(reason))
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading('')
+        })
+    }
+    return () => {
+      controller.abort()
+      if (item) disposeModel(item.root)
+    }
+  }, [project])
+  useEffect(
+    () => () => {
+      if (imported) disposeModel(imported.model.root)
+    },
+    [imported],
+  )
+  useEffect(() => {
+    setReadout(settings.angle)
+  }, [settings.angle])
+  async function importFile(file?: File) {
+    if (!file) return
+    const version = ++request.current
+    setError('')
+    setLoading('Validating and parsing ' + file.name + '…')
+    try {
+      if (file.size > maxModelBytes) throw new Error('The file exceeds 40 MB.')
+      const root = await parseModel(await file.arrayBuffer(), file.name)
+      if (!mounted.current || version !== request.current) {
+        disposeModel(root)
+        return
+      }
+      setImported({ model: { root }, name: file.name })
+      set(initial, true)
+      setCollapsed([])
+    } catch (reason) {
+      if (mounted.current && version === request.current)
+        setError(reason instanceof Error ? reason.message : String(reason))
+    } finally {
+      if (mounted.current && version === request.current) setLoading('')
+    }
+  }
+  const toggleHidden = (id: string) =>
+    set((state) => ({
+      hidden: state.hidden.includes(id)
+        ? state.hidden.filter((item) => item !== id)
+        : [...state.hidden, id],
+    }))
+  const toolbox = (id: string) => !collapsed.some((parent) => id.startsWith(parent + '.'))
+  const measure = (point: Vec) =>
+    set((state) => ({ points: state.points.length === 2 ? [point] : [...state.points, point] }))
+  const distance =
+    settings.points.length === 2
+      ? new Vector3(...settings.points[0]).distanceTo(new Vector3(...settings.points[1]))
+      : undefined
+  const fullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await stage.current?.requestFullscreen()
+    } catch {
+      setError('Fullscreen is unavailable in this browser.')
+    }
+  }
+  const motion = Boolean(active?.pose)
+  const playback = () => set({ playing: !settings.playing, angle: readout })
+  const reset = () => {
+    set({ ...initial, fit: settings.fit + 1 }, true)
+    setReadout(initial.angle)
+    setCollapsed([])
+  }
+  return (
+    <section className="wrap work-page">
+      <div className="crumb">
+        <Link to={lab ? '/lab' : '/projects'}>{lab ? 'Engineering Lab' : 'Projects'}</Link>
+        {project && (
+          <>
+            {' '}
+            / <Link to={'/projects/' + project.slug}>{project.title}</Link>
+          </>
+        )}{' '}
+        / Workspace
+      </div>
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">Engineering workspace</p>
+          <h1>{imported?.name ?? project?.title ?? 'Local model inspection'}</h1>
+        </div>
+        <div className="actions">
+          <button className="button" onClick={() => input.current?.click()}>
+            <Upload size={17} /> Import model
+          </button>
+          <input
+            ref={input}
+            type="file"
+            accept=".glb,.gltf"
+            hidden
+            onChange={(event) => {
+              void importFile(event.target.files?.[0])
+              event.target.value = ''
+            }}
+          />
+        </div>
+      </div>
+      <p className="workspace-intro">
+        {imported
+          ? 'Local session · model stays in this browser · scale inferred from glTF metres'
+          : project?.source === 'fixture'
+            ? 'Procedural fixture · geometry for demonstration'
+            : project
+              ? 'Approved web geometry'
+              : 'Open a self-contained GLB or glTF up to 40 MB. Models stay in your browser. Native CAD requires offline conversion.'}
+        {imported && (
+          <button
+            onClick={() => {
+              setImported(null)
+              set(initial, true)
+              setCollapsed([])
+            }}
+          >
+            Close local model
+          </button>
+        )}
+      </p>
+      {loading && <p role="status">{loading}</p>}
+      {error && (
+        <div className="notice" role="alert">
+          {error} <button onClick={() => setError('')}>Dismiss</button>
+        </div>
+      )}
+      <div
+        className="workbench"
+        ref={stage}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault()
+          void importFile(event.dataTransfer.files[0])
+        }}
+      >
+        {active ? (
+          <>
+            <div className="toolbar">
+              <button
+                aria-pressed={panels.tree}
+                onClick={() => setPanels({ ...panels, tree: !panels.tree })}
+              >
+                Assembly
+              </button>
+              <label>
+                View{' '}
+                <select value={settings.view} onChange={(e) => set({ view: e.target.value as View })}>
+                  <option value="iso">Isometric</option>
+                  {['Front', 'Rear', 'Left', 'Right', 'Top', 'Bottom'].map((v) => (
+                    <option key={v} value={v.toLowerCase()}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button onClick={() => set({ fit: settings.fit + 1 })} title="Fit model">
+                <Focus size={17} /> Fit
+              </button>
+              <button aria-pressed={settings.ortho} onClick={() => set({ ortho: !settings.ortho })}>
+                {settings.ortho ? 'Orthographic' : 'Perspective'}
+              </button>
+              <label>
+                Render{' '}
+                <select value={settings.mode} onChange={(e) => set({ mode: e.target.value as Mode })}>
+                  <option value="shaded">Shaded</option>
+                  <option value="edges">Shaded + edges</option>
+                  <option value="wireframe">Wireframe</option>
+                  <option value="xray">X-ray</option>
+                </select>
+              </label>
+              <button
+                aria-pressed={settings.measure}
+                onClick={() => set({ measure: !settings.measure, points: [] })}
+              >
+                Measure
+              </button>
+              <button
+                aria-pressed={panels.properties}
+                onClick={() => setPanels({ ...panels, properties: !panels.properties })}
+              >
+                Properties
+              </button>
+              <button onClick={reset}>
+                <RotateCcw size={15} /> Reset
+              </button>
+              <button className="icon" aria-label="Toggle fullscreen" onClick={fullscreen}>
+                <Maximize size={17} />
+              </button>
+            </div>
+            <div
+              className={
+                'work-grid ' +
+                (panels.tree ? 'with-tree ' : '') +
+                (panels.properties ? 'with-props' : '')
+              }
+            >
+              {panels.tree && (
+                <aside className="tree panel">
+                  <h2>Assembly tree</h2>
+                  <ul>
+                    {entries
+                      .filter((entry) => toolbox(entry.id))
+                      .map(({ id, node, depth }) => (
+                        <li key={id} style={{ paddingInlineStart: Math.min(depth, 6) * 9 }}>
+                          {entries.some((entry) => entry.parent === id) && (
+                            <button
+                              className="tree-expand"
+                              aria-label={
+                                (collapsed.includes(id) ? 'Expand ' : 'Collapse ') + (node.name || id)
+                              }
+                              onClick={() =>
+                                setCollapsed((list) =>
+                                  list.includes(id) ? list.filter((item) => item !== id) : [...list, id],
+                                )
+                              }
+                            >
+                              {collapsed.includes(id) ? '+' : '−'}
+                            </button>
+                          )}
+                          <button
+                            className="tree-select"
+                            aria-pressed={settings.selected === id}
+                            onClick={() => set({ selected: id })}
+                          >
+                            {node.name || 'Component ' + id}
+                          </button>
+                          <button
+                            className="tree-eye"
+                            aria-label={
+                              (settings.hidden.includes(id) ? 'Show ' : 'Hide ') + (node.name || id)
+                            }
+                            onClick={() => toggleHidden(id)}
+                          >
+                            {settings.hidden.includes(id) ? <EyeOff size={14} /> : <Eye size={14} />}
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                  <div className="tree-actions">
+                    <button
+                      disabled={!settings.selected}
+                      onClick={() => set({ isolated: settings.isolated ? '' : settings.selected })}
+                    >
+                      {settings.isolated ? 'End isolation' : 'Isolate'}
+                    </button>
+                    <button onClick={() => set({ isolated: '', hidden: [] })}>Show all</button>
+                    <button disabled={!settings.selected} onClick={() => set({ selected: '' })}>
+                      Clear selection
+                    </button>
+                  </div>
+                </aside>
+              )}
+              <div className="viewport">
+                <Boundary
+                  key={imported?.name ?? project?.slug ?? 'local'}
+                  fallback={
+                    <p className="viewport-fallback">
+                      The 3D viewport could not start. WebGL 2 support is required.
+                    </p>
+                  }
+                >
+                  <Viewer
+                    preview={new URLSearchParams(location.search).get('render') === 'fixture'}
+                    model={active}
+                    entries={entries}
+                    settings={settings}
+                    onSelect={(selected) => set({ selected })}
+                    onMeasure={measure}
+                    onAngle={setReadout}
+                  />
+                </Boundary>
+                <div className="viewport-tag">
+                  <span className="live-dot" />
+                  {settings.mode.toUpperCase()} · mm
+                </div>
+              </div>
+              {panels.properties && (
+                <aside className="props panel">
+                  <h2>Properties</h2>
+                  {activeObject ? (
+                    <Properties entry={activeObject} unit={unit} />
+                  ) : (
+                    <p>Select a component to inspect its transform and mesh bounds.</p>
+                  )}
+                  <label>
+                    Section plane{' '}
+                    <select
+                      value={settings.section}
+                      onChange={(e) => set({ section: e.target.value as Settings['section'] })}
+                    >
+                      <option value="">Off</option>
+                      <option value="x">X</option>
+                      <option value="y">Y</option>
+                      <option value="z">Z</option>
+                    </select>
+                  </label>
+                  {settings.section && (
+                    <label>
+                      Plane offset{' '}
+                      <input
+                        aria-label="Plane offset"
+                        type="range"
+                        min="-100"
+                        max="100"
+                        value={settings.cut}
+                        onChange={(e) => set({ cut: Number(e.target.value) })}
+                      />
+                    </label>
+                  )}
+                  <label>
+                    Units{' '}
+                    <select value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
+                      {Object.keys(scales).map((item) => (
+                        <option key={item}>{item}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {settings.section && (
+                    <>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={settings.invert}
+                          onChange={(e) => set({ invert: e.target.checked })}
+                        />{' '}
+                        Invert section
+                      </label>
+                      <p>Visual mesh clipping</p>
+                    </>
+                  )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={settings.grid}
+                      onChange={(e) => set({ grid: e.target.checked })}
+                    />{' '}
+                    Grid
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={settings.axes}
+                      onChange={(e) => set({ axes: e.target.checked })}
+                    />{' '}
+                    Axes
+                  </label>
+                </aside>
+              )}
+            </div>
+            <div className="work-controls">
+              <label>
+                Explode{' '}
+                <input
+                  aria-label="Explosion intensity"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={settings.explode}
+                  onChange={(e) => set({ explode: Number(e.target.value) })}
+                />
+                <output>{settings.explode}%</output>
+              </label>
+              {motion && (
+                <>
+                  <button onClick={playback}>
+                    {settings.playing ? <Pause size={15} /> : <Play size={15} />}{' '}
+                    {settings.playing ? 'Pause' : 'Play'}
+                  </button>
+                  <label>
+                    {settings.knuckle ? 'Joint angle' : 'Crank angle'}{' '}
+                    <input
+                      aria-label={settings.knuckle ? 'Joint angle' : 'Crank angle'}
+                      type="range"
+                      min={settings.knuckle ? -35 : 0}
+                      max={settings.knuckle ? 35 : 360}
+                      step=".1"
+                      value={readout}
+                      onChange={(e) => {
+                        const angle = Number(e.target.value)
+                        set({ angle, playing: false })
+                        setReadout(angle)
+                      }}
+                    />
+                    <output>{readout.toFixed(1)}°</output>
+                  </label>
+                  <label>
+                    RPM{' '}
+                    <input
+                      type="number"
+                      min="1"
+                      max="120"
+                      value={settings.rpm}
+                      onChange={(e) => set({ rpm: Math.max(1, Math.min(120, Number(e.target.value))) })}
+                    />
+                  </label>
+                  {project?.fixture === 'hierarchy' && (
+                    <label>
+                      Knuckle angle{' '}
+                      <input
+                        type="range"
+                        min="-35"
+                        max="35"
+                        value={settings.secondary}
+                        onChange={(e) => set({ secondary: Number(e.target.value) })}
+                      />
+                      <output>{settings.secondary}°</output>
+                    </label>
+                  )}
+                </>
+              )}
+              {settings.measure && (
+                <p role="status">
+                  {distance === undefined
+                    ? 'Choose two points on visible mesh surfaces.'
+                    : fmt(distance * scales[unit]) + ' ' + unit + ' · approximate mesh distance'}{' '}
+                  <button onClick={() => set({ points: [] })}>Clear points</button>
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="dropzone">
+            <Box size={48} />
+            <h2>{loading ? 'Loading geometry' : 'Open or drop a model'}</h2>
+            <p>Self-contained GLB or glTF · up to 40 MB</p>
+            <button className="button primary" onClick={() => input.current?.click()}>
+              Choose model
+            </button>
+          </div>
+        )}
+      </div>
+      {motion && (
+        <p className="workspace-intro">Kinematic visualization · idealized joints and geometry.</p>
+      )}
+    </section>
+  )
+}
+function Properties({ entry, unit }: { entry: Entry; unit: Unit }) {
+  const { id, node, parent } = entry
+  node.updateWorldMatrix(true, true)
+  const dimensions = new Box3().setFromObject(node).getSize(new Vector3())
+  const position = node.getWorldPosition(new Vector3())
+  const rotation = new Euler().setFromQuaternion(node.getWorldQuaternion(new Quaternion()))
+  return (
+    <dl className="properties">
+      <dt>Component</dt>
+      <dd>{node.name || id}</dd>
+      <dt>Instance / parent</dt>
+      <dd>
+        {id} / {parent ?? '—'}
+      </dd>
+      <dt>World position ({unit})</dt>
+      <dd>{formatVec(position.multiplyScalar(scales[unit]))}</dd>
+      <dt>World rotation (°)</dt>
+      <dd>{[rotation.x, rotation.y, rotation.z].map((v) => fmt((v * 180) / Math.PI)).join(' / ')}</dd>
+      <dt>Mesh bounds ({unit})</dt>
+      <dd>{formatVec(dimensions.multiplyScalar(scales[unit]))}</dd>
+    </dl>
+  )
+}

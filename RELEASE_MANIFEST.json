@@ -1,0 +1,9 @@
+{
+  "name": "SIRTRUX Engineering Portfolio",
+  "targetVersion": "1.0.0",
+  "channel": "release-candidate",
+  "defaultDataMode": "local",
+  "assetProvenance": "procedural development fixtures and owner-provided public links",
+  "deployment": "local source delivery",
+  "acceptanceReport": "docs/IMPLEMENTATION_STATUS.md"
+}

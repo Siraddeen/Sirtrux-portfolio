@@ -1,0 +1,61 @@
+param([switch]$VerifyBuild)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$out = Join-Path $root 'release'
+[IO.Directory]::CreateDirectory($out) | Out-Null
+$archivePath = Join-Path $out 'SIRTRUX-Engineering-Portfolio-V1.0.0-rc.zip'
+$files = @('.env.example','.gitattributes','.gitignore','.prettierrc.json','AGENTS.md','CHANGELOG.md','README.md','index.html','package.json','package-lock.json','netlify.toml','tsconfig.json','vite.config.ts','vitest.config.ts','eslint.config.js','playwright.config.ts','RELEASE_MANIFEST.json')
+$dirs = @('docs','public','scripts','src','supabase','tests')
+$sourceExtensions = @('.ts','.tsx','.css','.js','.mjs','.ps1','.md','.json','.sql','.svg','.webp','.pdf','.glb')
+$zipEntries = @($files)
+foreach ($dir in $dirs) {
+    $path = Join-Path $root $dir
+    foreach ($file in (Get-ChildItem -File -Recurse -LiteralPath $path)) {
+        if ($file.Extension -in $sourceExtensions -and $file.Name -notlike '.env*') {
+            $zipEntries += $file.FullName.Substring($root.Length+1).Replace('\','/')
+        }
+    }
+}
+$zipEntries = $zipEntries | Sort-Object -Unique
+$stream = [IO.File]::Open($archivePath,[IO.FileMode]::Create)
+$zip = [IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create)
+try {
+    foreach ($entry in $zipEntries) {
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $root $entry),$entry,[IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
+} finally { $zip.Dispose(); $stream.Dispose() }
+$archive = [IO.Compression.ZipFile]::OpenRead($archivePath)
+try {
+    if (Compare-Object @($zipEntries | Sort-Object) @($archive.Entries.FullName | Sort-Object)) { throw 'Unexpected release archive contents.' }
+} finally { $archive.Dispose() }
+
+if ($VerifyBuild) {
+    $verifyPath = Join-Path $out ('verify-' + [Guid]::NewGuid())
+    [IO.Compression.ZipFile]::ExtractToDirectory($archivePath,$verifyPath)
+    Push-Location -LiteralPath $verifyPath
+    try {
+        npm ci --no-fund --prefer-offline
+        if ($LASTEXITCODE -ne 0) { throw 'Clean npm ci failed.' }
+        npm run build
+        if ($LASTEXITCODE -ne 0) { throw 'Clean build failed.' }
+    } finally {
+        Pop-Location
+        $resolvedVerify = (Resolve-Path -LiteralPath $verifyPath).Path
+        $resolvedOut = (Resolve-Path -LiteralPath $out).Path
+        if ([IO.Path]::GetDirectoryName($resolvedVerify) -eq $resolvedOut -and [IO.Path]::GetFileName($resolvedVerify) -like "verify-*") {
+            Remove-Item -LiteralPath $resolvedVerify -Recurse -Force
+        }
+    }
+}
+
+$sha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+$checksum = Join-Path $out 'SHA256SUMS.txt'
+"$sha  $([IO.Path]::GetFileName($archivePath))" | Set-Content -LiteralPath $checksum -Encoding ASCII
+Write-Output "$archivePath ($((Get-Item -LiteralPath $archivePath).Length) bytes)"
+Write-Output "SHA-256 $sha"
+
+
+

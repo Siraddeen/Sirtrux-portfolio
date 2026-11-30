@@ -1,0 +1,380 @@
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { OrbitControls, GizmoHelper, GizmoViewport } from '@react-three/drei'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import * as T from 'three'
+import type { OrbitControls as Controls } from 'three-stdlib'
+import { advanceAngle } from './engineering'
+
+const views = {
+  iso: [1, 0.75, 1.55],
+  front: [0, 0, 1],
+  rear: [0, 0, -1],
+  left: [-1, 0, 0],
+  right: [1, 0, 0],
+  top: [0, 1, 0.0001],
+  bottom: [0, -1, 0.0001],
+} as const
+export type View = keyof typeof views
+export type Mode = 'shaded' | 'wireframe' | 'edges' | 'xray'
+export type Vec = [number, number, number]
+export interface Entry {
+  id: string
+  node: T.Object3D
+  parent?: string
+  depth: number
+}
+export interface Model {
+  root: T.Group
+  pose?: (angle: number, secondary: number) => void
+}
+export interface Settings {
+  view: View
+  fit: number
+  ortho: boolean
+  mode: Mode
+  grid: boolean
+  axes: boolean
+  selected: string
+  hidden: string[]
+  isolated: string
+  explode: number
+  section: '' | 'x' | 'y' | 'z'
+  cut: number
+  invert: boolean
+  measure: boolean
+  points: Vec[]
+  playing: boolean
+  rpm: number
+  angle: number
+  secondary: number
+  knuckle: boolean
+}
+export const defaults: Settings = {
+  view: 'iso',
+  fit: 0,
+  ortho: false,
+  mode: 'shaded',
+  grid: true,
+  axes: false,
+  selected: '',
+  hidden: [],
+  isolated: '',
+  explode: 0,
+  section: '',
+  cut: 0,
+  invert: false,
+  measure: false,
+  points: [],
+  playing: false,
+  rpm: 24,
+  angle: 42,
+  secondary: 18,
+  knuckle: false,
+}
+export function assembly(root: T.Object3D) {
+  const entries: Entry[] = []
+  const walk = (node: T.Object3D, id: string, depth: number, parent?: string) => {
+    entries.push({ id, node, depth, parent })
+    node.children.forEach((child, i) => walk(child, id + '.' + (i + 1), depth + 1, id))
+  }
+  walk(root, '1', 0)
+  return entries
+}
+const io = new T.Vector3()
+function CameraRig({ bounds, settings }: { bounds: T.Box3; settings: Settings }) {
+  const controls = useRef<Controls>(null)
+  const { camera, size } = useThree()
+  useLayoutEffect(() => {
+    const center = bounds.getCenter(new T.Vector3())
+    const radius = Math.max(1, bounds.getBoundingSphere(new T.Sphere()).radius)
+    const aspect = size.width / Math.max(size.height, 1)
+    const vfov = T.MathUtils.degToRad(36)
+    const halfAngle = Math.min(vfov / 2, Math.atan(Math.tan(vfov / 2) * aspect))
+    const distance = (radius / Math.sin(halfAngle)) * 1.03
+    camera.position
+      .copy(center)
+      .addScaledVector(io.fromArray(views[settings.view]).normalize(), distance)
+    camera.up.set(0, 1, 0)
+    if (camera instanceof T.OrthographicCamera)
+      camera.zoom = Math.min(size.width, size.height) / (radius * 2.22)
+    camera.lookAt(center)
+    camera.updateProjectionMatrix()
+    controls.current?.target.copy(center)
+    controls.current?.update()
+  }, [bounds, camera, settings.fit, settings.view, size.height, size.width])
+  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.12} />
+}
+function Scene({
+  model,
+  entries,
+  settings,
+  preview,
+  onSelect,
+  onMeasure,
+  onAngle,
+}: {
+  model: Model
+  entries: Entry[]
+  settings: Settings
+  preview: boolean
+  onSelect?: (id: string) => void
+  onMeasure?: (point: Vec) => void
+  onAngle?: (angle: number) => void
+}) {
+  const { root, pose } = model
+  const invalidate = useThree((state) => state.invalidate)
+  const hover = useRef('')
+  const wasPlaying = useRef(false)
+  useLayoutEffect(() => {
+    invalidate()
+  }, [invalidate, settings, root])
+  const box = useMemo(() => new T.Box3().setFromObject(root), [root])
+  const center = useMemo(() => box.getCenter(new T.Vector3()), [box])
+  const span = useMemo(() => Math.max(15, box.getSize(new T.Vector3()).length()), [box])
+  const plane = useMemo(() => new T.Plane(), [])
+  const transform = useMemo(
+    () =>
+      entries.map((entry) => ({
+        ...entry,
+        base: entry.node.position.clone(),
+        direction: entry.node.userData.explode
+          ? new T.Vector3().fromArray(entry.node.userData.explode as number[])
+          : entry.node.position
+              .clone()
+              .sub(entry.node.parent === root ? root.worldToLocal(center.clone()) : new T.Vector3())
+              .normalize()
+              .multiplyScalar(span * 0.18),
+      })),
+    [entries, root, center, span],
+  )
+  const nodeIds = useMemo(() => new Map(entries.map(({ id, node }) => [node, id])), [entries])
+  const angle = useRef(settings.angle)
+
+  useEffect(() => {
+    angle.current = settings.angle
+  }, [settings.angle])
+  const frame = useRef(0)
+  const phase = useRef(0)
+  useEffect(() => {
+    if (!settings.playing) phase.current = 0
+  }, [settings.playing])
+  const materialState = useMemo(
+    () => new Map<T.Mesh, { materials: T.Material[]; source: T.Material[]; edges?: T.LineSegments }>(),
+    [],
+  )
+  useLayoutEffect(() => {
+    const records = materialState
+    for (const { node } of entries) {
+      if (!(node instanceof T.Mesh)) continue
+      const source = [node.material].flat() as T.Material[]
+      const materials = source.map((item) => item.clone())
+      node.material = Array.isArray(node.material) ? materials : materials[0]
+      records.set(node, { materials, source })
+    }
+    return () => {
+      for (const [node, { materials, source, edges }] of records) {
+        node.material = Array.isArray(node.material) ? source : source[0]
+        materials.forEach((item) => item.dispose())
+        if (edges) {
+          node.remove(edges)
+          edges.geometry.dispose()
+          ;(edges.material as T.Material).dispose()
+        }
+      }
+      records.clear()
+    }
+  }, [entries, materialState])
+  useFrame((_, delta) => {
+    if (settings.playing && pose) {
+      invalidate()
+      if (!wasPlaying.current) delta = 0
+      wasPlaying.current = true
+      if (settings.knuckle) {
+        phase.current += (delta * settings.rpm * Math.PI) / 30
+        angle.current = Math.sin(phase.current) * 35
+      } else angle.current = advanceAngle(angle.current, settings.rpm, delta)
+      frame.current += delta
+      if (frame.current >= 0.08) {
+        onAngle?.(Number(angle.current.toFixed(1)))
+        frame.current = 0
+      }
+    } else {
+      wasPlaying.current = false
+      angle.current = settings.angle
+    }
+    if (settings.section) {
+      plane.normal.set(
+        Number(settings.section === 'x'),
+        Number(settings.section === 'y'),
+        Number(settings.section === 'z'),
+      )
+      plane.constant = -center.dot(plane.normal) - ((settings.cut / 100) * span) / 2
+      if (settings.invert) plane.negate()
+    }
+    for (const entry of transform) entry.node.position.copy(entry.base)
+    pose?.(angle.current, settings.secondary)
+    for (const entry of transform) {
+      const { id, node, direction } = entry
+      if (entry.depth > 0 && settings.explode && (!pose || entry.depth === 1)) {
+        const factor = (node.parent?.getWorldScale(io).length() ?? Math.sqrt(3)) / Math.sqrt(3) || 1
+        node.position.addScaledVector(direction, settings.explode / 100 / (factor > 1 ? factor : 1))
+      }
+      const isolated = settings.isolated
+      node.visible =
+        !settings.hidden.includes(id) &&
+        (!isolated || isolated === id || isolated.startsWith(id + '.') || id.startsWith(isolated + '.'))
+      if (!(node instanceof T.Mesh)) continue
+      const record = materialState.get(node)
+      if (!record) continue
+      const clipping = settings.section ? [plane] : []
+      const highlight =
+        settings.selected && (id === settings.selected || id.startsWith(settings.selected + '.'))
+      record.materials.forEach((material, index) => {
+        const source = record.source[index]
+        if (material instanceof T.MeshStandardMaterial) {
+          material.wireframe = settings.mode === 'wireframe'
+          if (source instanceof T.MeshStandardMaterial) {
+            material.emissive.copy(source.emissive)
+            if (highlight) material.emissive.set('#22668e')
+            else if (hover.current === id) material.emissive.set('#143347')
+          }
+        }
+        material.transparent = settings.mode === 'xray' || source.transparent
+        material.opacity = settings.mode === 'xray' ? 0.28 : source.opacity
+        material.depthWrite = settings.mode !== 'xray' && source.depthWrite
+        material.clippingPlanes = clipping
+      })
+      if (settings.mode === 'edges' && !record.edges) {
+        record.edges = new T.LineSegments(
+          new T.EdgesGeometry(node.geometry, 30),
+          new T.LineBasicMaterial({ color: '#243646', transparent: true, opacity: 0.75 }),
+        )
+        node.add(record.edges)
+      }
+      if (record.edges) {
+        record.edges.visible = settings.mode === 'edges'
+        ;(record.edges.material as T.Material).clippingPlanes = clipping
+      }
+    }
+  })
+  const click = (event: ThreeEvent<MouseEvent>) => {
+    if (event.delta > 4 || !(event.object instanceof T.Mesh)) return
+    for (let node: T.Object3D | null = event.object; node; node = node.parent) if (!node.visible) return
+    if (settings.section && plane.distanceToPoint(event.point) < 0) return
+    event.stopPropagation()
+    if (settings.measure) onMeasure?.(event.point.toArray() as Vec)
+    else onSelect?.(nodeIds.get(event.object) ?? '')
+  }
+  return (
+    <>
+      <color attach="background" args={[preview ? '#111c29' : '#101924']} />
+      <ambientLight intensity={1.7} />
+      <hemisphereLight args={['#c9e7ff', '#665244', 1.6]} />
+      <directionalLight
+        color="#e5f4ff"
+        intensity={3.8}
+        position={[center.x - 45, center.y + 100, center.z + 125]}
+      />
+      <directionalLight
+        color="#5199d4"
+        intensity={2.4}
+        position={[center.x + 150, center.y + 40, center.z - 85]}
+      />
+      <directionalLight
+        color="#d0a57e"
+        intensity={1.1}
+        position={[center.x - 70, center.y - 125, center.z + 30]}
+      />
+      <primitive
+        object={root}
+        onClick={click}
+        onPointerMove={(event: ThreeEvent<PointerEvent>) => {
+          const id = nodeIds.get(event.object) ?? ''
+          if (hover.current !== id) {
+            hover.current = id
+            invalidate()
+          }
+        }}
+        onPointerOut={() => {
+          if (hover.current) {
+            hover.current = ''
+            invalidate()
+          }
+        }}
+        dispose={null}
+      />
+      {settings.grid && (
+        <gridHelper
+          args={[span * 3, 42, '#385777', '#253b50']}
+          position={[center.x, box.min.y - span * 0.07, center.z]}
+        />
+      )}
+      {settings.axes && <axesHelper args={[span / 3]} />}
+      {settings.points.map((point, index) => (
+        <mesh key={index} position={point}>
+          <sphereGeometry args={[span * 0.012, 12, 8]} />
+          <meshBasicMaterial color="#56d9ff" depthTest={false} />
+        </mesh>
+      ))}
+      {settings.points.length === 2 && (
+        <lineSegments>
+          <bufferGeometry>
+            <bufferAttribute
+              attach="attributes-position"
+              args={[new Float32Array(settings.points.flat()), 3]}
+            />
+          </bufferGeometry>
+          <lineBasicMaterial color="#56d9ff" depthTest={false} />
+        </lineSegments>
+      )}
+      <CameraRig bounds={box} settings={settings} />
+      {!preview && (
+        <GizmoHelper alignment="bottom-right" margin={[65, 65]}>
+          <GizmoViewport axisColors={['#d66c69', '#61b287', '#68a8db']} labelColor="#fff" />
+        </GizmoHelper>
+      )}
+    </>
+  )
+}
+export default function Viewer({
+  model,
+  entries,
+  settings,
+  onSelect,
+  onMeasure,
+  onAngle,
+  preview = false,
+}: {
+  model: Model
+  entries: Entry[]
+  settings: Settings
+  preview?: boolean
+  onSelect?: (id: string) => void
+  onMeasure?: (point: Vec) => void
+  onAngle?: (angle: number) => void
+}) {
+  return (
+    <Canvas
+      key={String(settings.ortho)}
+      orthographic={settings.ortho}
+      dpr={[1, 1.75]}
+      frameloop="demand"
+      fallback={<p className="viewport-fallback">WebGL is unavailable in this browser.</p>}
+      camera={{ near: 0.01, far: 1000000, fov: 36, position: [0, 0, 250] }}
+      gl={{ antialias: true, localClippingEnabled: true, preserveDrawingBuffer: preview }}
+      onPointerMissed={() => {
+        if (!settings.measure) onSelect?.('')
+      }}
+    >
+      <Scene
+        model={model}
+        entries={entries}
+        settings={settings}
+        preview={preview}
+        onSelect={onSelect}
+        onMeasure={onMeasure}
+        onAngle={onAngle}
+      />
+    </Canvas>
+  )
+}
