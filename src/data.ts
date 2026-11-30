@@ -1,57 +1,5 @@
-import { z } from 'zod'
-
-export const fixtures = [
-  'flange',
-  'fastener',
-  'slider-crank',
-  'knuckle',
-  'shaft',
-  'housing',
-  'bracket',
-  'hierarchy',
-] as const
-const assetLink = z
-  .string()
-  .refine((value) => /^\/(?!\/)[\w./-]+$/.test(value) || /^https:\/\//.test(value))
-export const projectSchema = z
-  .object({
-    slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-    title: z.string().min(1),
-    category: z.string().min(1),
-    software: z.string().min(1),
-    summary: z.string().min(1),
-    date: z.iso.date(),
-    featured: z.boolean().default(false),
-    source: z.enum(['fixture', 'approved']),
-    fixture: z.enum(fixtures).optional(),
-    model: assetLink.optional(),
-    image: assetLink.optional(),
-    drawing: assetLink.optional(),
-    pdf: assetLink.optional(),
-    caseStudy: z.string().optional(),
-    comparison: z
-      .object({
-        before: assetLink,
-        after: assetLink,
-        beforeLabel: z.string().min(1),
-        afterLabel: z.string().min(1),
-      })
-      .optional(),
-    video: z
-      .object({ id: z.string().regex(/^[A-Za-z0-9_-]{11}$/), title: z.string().min(1) })
-      .optional(),
-    specifications: z.record(z.string(), z.string()).optional(),
-    verification: assetLink.optional(),
-    assembly: z.boolean().default(false),
-    motion: z.boolean().default(false),
-  })
-  .superRefine((project, ctx) => {
-    if (project.source === 'approved' && project.fixture)
-      ctx.addIssue({ code: 'custom', message: 'Approved projects cannot use a procedural fixture.' })
-    if (project.motion && !['slider-crank', 'knuckle', 'hierarchy'].includes(project.fixture ?? ''))
-      ctx.addIssue({ code: 'custom', message: 'Motion requires a supported fixture.' })
-  })
-export type Project = z.infer<typeof projectSchema>
+import { projectSchema, type Project } from '@sirtrux/contracts'
+export { fixtures, projectSchema, type Project } from '@sirtrux/contracts'
 const base = { date: '2026-11-30', source: 'fixture' as const, software: 'Procedural fixture' }
 export const localProjects: Project[] = projectSchema.array().parse([
   {

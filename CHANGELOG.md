@@ -8,3 +8,10 @@
 - Added optional Supabase editing, role policies, and private staging.
 - Added automated checks, Netlify configuration, and source release packaging.
 
+
+## V2.0.0 local release candidate
+
+- Separated public Portfolio and private Studio into independently buildable apps.
+- Added structured revision authoring, staged media, transactional publication and dynamic Lab visibility.
+- Added versioned shared contracts and imported fixed, revolute and prismatic motion.
+- Added dual-app publishing and PostgreSQL authorization acceptance checks.

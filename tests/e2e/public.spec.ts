@@ -53,7 +53,5 @@ test('benchmark provenance and local administration state', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Example run comparison' })).toBeVisible()
   await expect(page.getByText('illustrative', { exact: true })).toBeVisible()
   await page.goto('/admin/login')
-  await expect(
-    page.getByText('Administration requires Supabase mode and an editor account.'),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
 })

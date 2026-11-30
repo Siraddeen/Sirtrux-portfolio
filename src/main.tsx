@@ -12,7 +12,6 @@ const Gallery = lazy(() => import('./gallery'))
 const Detail = lazy(() => import('./detail'))
 const Workspace = lazy(() => import('./workspace'))
 const Info = lazy(() => import('./info'))
-const Admin = lazy(() => import('./admin'))
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 60_000 } } })
 
 export class Boundary extends Component<
@@ -56,7 +55,7 @@ function App() {
             {['sirtrux', 'benchmarks', 'about', 'contact', 'unauthorized'].map((path) => (
               <Route key={path} path={path} element={<Info page={path} />} />
             ))}
-            <Route path="admin/*" element={<Admin />} />
+
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

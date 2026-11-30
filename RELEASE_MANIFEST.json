@@ -1,9 +1,8 @@
 {
-  "name": "SIRTRUX Engineering Portfolio",
-  "targetVersion": "1.0.0",
-  "channel": "release-candidate",
-  "defaultDataMode": "local",
-  "assetProvenance": "procedural development fixtures and owner-provided public links",
-  "deployment": "local source delivery",
-  "acceptanceReport": "docs/IMPLEMENTATION_STATUS.md"
+  "name": "SIRTRUX Engineering Platform",
+  "targetVersion": "2.0.0",
+  "channel": "local-release-candidate",
+  "applications": {"portfolio":".","studio":"sirtrux-studio"},
+  "contracts": "@sirtrux/contracts@2.0.0",
+  "acceptanceReport": "docs/V2_IMPLEMENTATION_REPORT.md"
 }

@@ -1,6 +1,6 @@
-# SIRTRUX Engineering Portfolio
+# SIRTRUX Engineering Platform
 
-R. Siraddeen’s mechanical engineering and CAD automation portfolio. The V1.0.0 release candidate includes an interactive engineering workspace, project gallery, drawing viewers, a motion lab, a benchmark dashboard, and optional Supabase-backed editing.
+R. Siraddeen’s mechanical engineering and CAD automation portfolio. The V2.0.0 local release candidate includes an interactive engineering workspace, project gallery, drawing viewers, a motion lab, a benchmark dashboard, and optional Supabase-backed editing.
 
 ## Start locally
 
@@ -35,3 +35,15 @@ Set `SIRTRUX_BROWSER_CHANNEL=chrome` to use an existing Chrome installation. The
 
 To build and verify the release ZIP on Windows, run `npm run release -- -VerifyBuild`. Asset preview regeneration is optional and requires a running Vite dev server, Chromium or Chrome, and FFmpeg with WebP support.
 
+
+
+## Studio and shared contracts
+
+The repository root is the public deployment. Studio builds and deploys from its own self-contained directory. Run "npm --prefix sirtrux-studio ci" once before the dual-app browser tests. Start the public app with "npm run dev" and Studio with "npm --prefix sirtrux-studio run dev".
+
+The shared TypeScript contracts compile into identical versioned npm archives in each application's vendor folder. Run "node scripts/pack-contracts.mjs" after contract changes and update both lockfiles by installing the versioned archive in each app.
+
+- [Open Studio setup](sirtrux-studio/README.md)
+- [V2 baseline audit](docs/V1_BASELINE_AUDIT.md)
+- [V2 implementation report](docs/V2_IMPLEMENTATION_REPORT.md)
+- [V2 master specification](docs/V2_MASTER_SPECIFICATION.md)

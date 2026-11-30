@@ -129,7 +129,8 @@ function slider(root: T.Group) {
   const piston = group(root, 'Piston')
   part(piston, 'Piston body', longitudinal(24, 34), steel, 14)
   part(piston, 'Wrist pin', cylinder(8, 45), graphite, 0, 0, 3)
-  for (const x of [19, 24, 29]) part(piston, 'Piston ring', longitudinal(24.7, 1.8), dark, x)
+  for (const x of [19, 24, 29])
+    part(piston, 'Piston ring', plate(24.4, 22.5, 1.25).rotateY(Math.PI / 2), dark, x)
 
   return (angle: number) => {
     const pose = sliderPose(angle)

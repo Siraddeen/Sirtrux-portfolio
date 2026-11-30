@@ -62,6 +62,7 @@ export default function Detail() {
           </dl>
         </section>
       )}
+      {project.description && <p className="lead">{project.description}</p>}
       {project.caseStudy && (
         <section className="section prose">
           <h2>Case study</h2>

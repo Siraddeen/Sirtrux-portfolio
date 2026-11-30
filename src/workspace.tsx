@@ -19,6 +19,7 @@ import Viewer, {
   type Vec,
   type View,
 } from './viewer'
+import { importedPose } from './imported-motion'
 import { Boundary } from './main'
 
 const scales = { mm: 1, cm: 0.1, m: 0.001, in: 1 / 25.4 } as const
@@ -33,7 +34,7 @@ export default function Workspace({ lab = false }: { lab?: boolean }) {
     data.find((item) => item.slug === slug) ?? localProjects.find((item) => item.slug === slug)
   if (
     slug !== 'local-import' &&
-    (!project || !hasModel(project) || (lab && !project.motion && !project.assembly))
+    (!project || !hasModel(project) || (lab && !(project.lab ?? (project.motion || project.assembly))))
   )
     return <NotFound />
   return <Inspection key={slug} project={project} lab={lab} />
@@ -84,6 +85,7 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
             return
           }
           item = { root }
+          if (project.mechanism) item.pose = importedPose(root, project.mechanism)
           setBase(item)
         })
         .catch((reason) => {

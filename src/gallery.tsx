@@ -20,7 +20,7 @@ export default function Gallery({ lab = false }: { lab?: boolean }) {
       { replace: true },
     )
   if (!data) return <LoadState error={isError} />
-  const collection = lab ? data.filter((p) => p.motion || p.assembly) : data
+  const collection = lab ? data.filter((p) => p.lab ?? (p.motion || p.assembly)) : data
   const categories = [...new Set(collection.map((p) => p.category))].sort()
   const software = [...new Set(collection.map((p) => p.software))].sort()
   const query = get('q').trim().toLowerCase()

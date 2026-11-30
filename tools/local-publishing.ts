@@ -1,0 +1,171 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { resolve, join } from 'node:path'
+import type { Plugin } from 'vite'
+import { projectSchema } from '@sirtrux/contracts'
+import { assetFields, assetPattern, assetMime, isAssetKind } from '@sirtrux/contracts/assets'
+import { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
+
+interface RecordData {
+  id: string
+  draft: unknown
+  published: unknown
+  archived: boolean
+  version: number
+}
+const scope = process.env.SIRTRUX_STATE_SCOPE === 'browser-tests' ? 'browser-tests' : 'workspace'
+const base = resolve('.sirtrux-local', scope)
+const editorPort = Number(process.env.SIRTRUX_STUDIO_PORT ?? 5174)
+const location = join(base, 'records.json')
+const read = async (): Promise<RecordData[]> => {
+  try {
+    return JSON.parse(await readFile(location, 'utf8'))
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw e
+  }
+}
+let queue = Promise.resolve()
+async function body(req: IncomingMessage, limit: number) {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const part of req) {
+    const chunk = Buffer.from(part)
+    size += chunk.length
+    if (size > limit) throw new Error('Upload exceeds size limit.')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+function json(res: ServerResponse, status: number, value: unknown) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  })
+  res.end(JSON.stringify(value))
+}
+export function localPublishing(): Plugin {
+  return {
+    name: 'sirtrux-local-publishing',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__sirtrux', (req, res) => {
+        if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? ''))
+          return json(res, 404, { error: 'Not found.' })
+        const path = new URL(req.url ?? '/', 'http://localhost').pathname
+        const editor =
+          req.headers['x-sirtrux-demo'] === 'studio-loopback' &&
+          (!req.headers.origin ||
+            req.headers.origin === 'http://127.0.0.1:' + editorPort ||
+            req.headers.origin === 'http://localhost:' + editorPort)
+        const work = async () => {
+          if (req.method === 'GET' && path === '/projects') {
+            return json(
+              res,
+              200,
+              (await read()).flatMap((r) => (r.published ? [r.published] : [])),
+            )
+          }
+          const asset = path.split('/').at(-1) ?? ''
+          if (path.startsWith('/asset/') && assetPattern.test(asset)) {
+            const [name, suffix] = asset.split('.')
+            if (!name || !suffix) return json(res, 404, { error: 'Asset unavailable.' })
+            if (req.method === 'PUT' && editor) {
+              const bytes = await body(req, maxModelBytes)
+              if (!bytes.length) throw new Error('Empty asset.')
+              if (suffix === 'glb' || suffix === 'gltf')
+                validateModel(Uint8Array.from(bytes).buffer, asset)
+              if (suffix === 'pdf' && bytes.subarray(0, 5).toString() !== '%PDF-')
+                throw new Error('Expected a PDF file.')
+              await mkdir(base, { recursive: true })
+              await writeFile(join(base, asset), bytes, { flag: 'wx' })
+              return json(res, 201, { path: asset })
+            }
+            const published = (await read()).some((r) => {
+              const p = projectSchema.safeParse(r.published)
+              return p.success && assetFields.some((field) => p.data.assets?.[field] === asset)
+            })
+            if (req.method === 'GET' && (published || editor)) {
+              const stream = createReadStream(join(base, asset))
+              stream.once('open', () => {
+                res.writeHead(200, {
+                  'Content-Type': assetMime[suffix],
+                  'Cache-Control': 'no-store',
+                  'X-Content-Type-Options': 'nosniff',
+                })
+                stream.pipe(res)
+              })
+              stream.once('error', () => {
+                if (!res.headersSent) json(res, 404, { error: 'Asset unavailable.' })
+                else res.destroy()
+              })
+              return
+            }
+          }
+          if (!editor) return json(res, 404, { error: 'Not found.' })
+          if (req.method === 'GET' && path === '/studio') return json(res, 200, await read())
+          if (req.method !== 'POST' || path !== '/studio') return json(res, 404, { error: 'Not found.' })
+          const command = JSON.parse((await body(req, 1024 * 1024)).toString('utf8'))
+          const records = await read()
+          const current = records.find((item) => item.id === command.id)
+          if (current && current.version !== command.version)
+            throw new Error('This draft has changed. Refresh and retry.')
+          if (command.id && !current) throw new Error('Project was not found.')
+          const record = current ?? {
+            id: crypto.randomUUID(),
+            draft: null,
+            published: null,
+            archived: false,
+            version: 0,
+          }
+          if (command.action === 'save') {
+            if (record.archived) throw new Error('Restore this project first.')
+            const project = projectSchema.parse(command.content)
+            if (project.source !== 'approved') throw new Error('Expected an owner-authored record.')
+            record.draft = project
+          } else if (command.action === 'publish') {
+            if (record.archived) throw new Error('Restore this project first.')
+            const project = projectSchema.parse(record.draft ?? record.published)
+            if (
+              records.some(
+                (item) =>
+                  item !== record && projectSchema.safeParse(item.published).data?.slug === project.slug,
+              )
+            )
+              throw new Error('This slug is already published.')
+            for (const field of assetFields) {
+              const key = project.assets?.[field]
+              if (key) {
+                if (!isAssetKind(field, key)) throw new Error('Asset does not match ' + field)
+                await readFile(join(base, key))
+              }
+            }
+            record.published = project
+          } else if (command.action === 'unpublish') {
+            record.draft ??= record.published
+            record.published = null
+          } else if (command.action === 'archive') {
+            record.draft ??= record.published
+            record.published = null
+            record.archived = true
+          } else if (command.action === 'restore') record.archived = false
+          else throw new Error('Unsupported project action.')
+          record.version++
+          if (!current) records.push(record)
+          await mkdir(base, { recursive: true })
+          const temporary = location + '.new'
+          await writeFile(temporary, JSON.stringify(records))
+          await rename(temporary, location)
+          return json(res, 200, record)
+        }
+        const handled = queue.then(work).catch((error: unknown) => {
+          if (!res.headersSent)
+            json(res, 400, { error: error instanceof Error ? error.message : 'Request failed.' })
+        })
+        queue = handled.then(() => undefined)
+      })
+    },
+  }
+}
