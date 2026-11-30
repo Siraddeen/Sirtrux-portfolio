@@ -15,7 +15,7 @@ $zipEntries += @(".env.example","README.md","index.html","package.json","package
 foreach ($dir in $dirs) {
     $path = Join-Path $root $dir
     foreach ($file in (Get-ChildItem -File -Recurse -LiteralPath $path)) {
-        if ($file.Extension -in $sourceExtensions -and $file.Name -notlike '.env*' -and $file.FullName -notmatch '[\\/]dist[\\/]') {
+        if (($file.Extension -ne '.tgz' -or $file.Name -eq 'sirtrux-contracts-2.1.0.tgz') -and $file.Extension -in $sourceExtensions -and $file.Name -notlike '.env*' -and $file.FullName -notmatch '[\\/]dist[\\/]') {
             $zipEntries += $file.FullName.Substring($root.Length+1).Replace('\','/')
         }
     }
@@ -41,7 +41,11 @@ if ($VerifyBuild) {
         npm ci --no-fund --prefer-offline
         if ($LASTEXITCODE -ne 0) { throw 'Clean npm ci failed.' }
         npm run build
-        if ($LASTEXITCODE -ne 0) { throw 'Clean build failed.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Clean Portfolio build failed.' }
+        npm --prefix sirtrux-studio ci --no-fund --prefer-offline
+        if ($LASTEXITCODE -ne 0) { throw 'Clean Studio npm ci failed.' }
+        npm --prefix sirtrux-studio run build
+        if ($LASTEXITCODE -ne 0) { throw 'Clean Studio build failed.' }
     } finally {
         Pop-Location
         $resolvedVerify = (Resolve-Path -LiteralPath $verifyPath).Path
