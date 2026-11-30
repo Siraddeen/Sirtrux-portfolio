@@ -51,11 +51,16 @@ if ($VerifyBuild) {
     }
 }
 
-$sha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+$sha256 = [Security.Cryptography.SHA256]::Create()
+$hashStream = [IO.File]::OpenRead($archivePath)
+try {
+    $sha = [BitConverter]::ToString($sha256.ComputeHash($hashStream)).Replace("-", "").ToLowerInvariant()
+} finally { $hashStream.Dispose(); $sha256.Dispose() }
 $checksum = Join-Path $out 'SHA256SUMS.txt'
 "$sha  $([IO.Path]::GetFileName($archivePath))" | Set-Content -LiteralPath $checksum -Encoding ASCII
 Write-Output "$archivePath ($((Get-Item -LiteralPath $archivePath).Length) bytes)"
 Write-Output "SHA-256 $sha"
+
 
 
 
