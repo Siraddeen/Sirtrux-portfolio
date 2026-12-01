@@ -56,3 +56,7 @@ Studio publishes screenshot galleries, independent Lab entries, technical docume
 Windows systems that reserve the default development ports can use alternate matching ports. Set SIRTRUX_PORTFOLIO_PORT and SIRTRUX_STUDIO_PORT consistently in both shell sessions and pass --port to the Portfolio Vite command. Browser test ports are separately configurable using SIRTRUX_TEST_PORTFOLIO_PORT and SIRTRUX_TEST_STUDIO_PORT.
 
 [Baseline audit](docs/V2.1_BASELINE_AUDIT.md) · [V2.1 implementation report](docs/V2.1_IMPLEMENTATION_REPORT.md)
+
+## V2.2 development build
+
+Run npm run doctor and npm run dev:all to check and start both apps. See [V2.2 converter setup and acceptance report](docs/V2.2_IMPLEMENTATION_REPORT.md).

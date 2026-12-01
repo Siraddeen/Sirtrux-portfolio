@@ -1,6 +1,6 @@
 {
   "name": "sirtrux-engineering-portfolio",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "release": "powershell -NoProfile -File scripts/release.ps1"
+    "release": "powershell -NoProfile -File scripts/release.ps1",
+    "dev:all": "node scripts/development.mjs",
+    "doctor": "node scripts/development.mjs --doctor"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.0.0",

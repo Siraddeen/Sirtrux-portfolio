@@ -21,3 +21,7 @@
 - Added a reusable asset library with screenshot gallery authoring and private GLB inspection.
 - Added revisioned Lab, benchmark, documentation, video and website content publishing.
 - Added editor-authorized CMS operations, independent public projections, publication audit and additional acceptance checks.
+
+## V2.2.0 development build
+
+- Added dual-app startup, local STEP converter scaffolding, Studio package import and viewer material presets.

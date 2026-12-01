@@ -16,6 +16,7 @@ import {
 } from './repository'
 import '@fontsource-variable/inter'
 import './style.css'
+import ConversionPackage from './conversion-package'
 import ProjectImages from './project-images'
 import MechanismEditor from './mechanism'
 import { AssetLibrary, CmsManager, Publication, cmsModules } from './cms'
@@ -680,6 +681,21 @@ function Editor({ initial }: { initial?: RecordData }) {
             </div>
           ))}
         </fieldset>
+        <ConversionPackage
+          disabled={busy || !!record?.archived}
+          specifications={project.specifications}
+          onAppearance={(value) =>
+            update({ specifications: { ...project.specifications, 'Workspace material': value } })
+          }
+          onImport={async (file, metadata) => {
+            const path = await stage('model', file)
+            update({
+              assets: { ...project.assets, model: path },
+              specifications: { ...project.specifications, ...metadata },
+            })
+            setMessage('Conversion model staged. Save the draft to retain it.')
+          }}
+        />
         <ProjectImages
           paths={project.gallery ?? []}
           cover={project.assets?.image}

@@ -104,11 +104,17 @@ function CameraRig({ bounds, settings }: { bounds: T.Box3; settings: Settings })
   }, [bounds, camera, settings.fit, settings.view, size.height, size.width])
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.12} />
 }
+const appearance: Record<string, { color: string; metalness: number; roughness: number }> = {
+  'Machined steel': { color: '#9cabb8', metalness: 0.55, roughness: 0.32 },
+  'Satin aluminum': { color: '#b8c4cc', metalness: 0.36, roughness: 0.51 },
+  Graphite: { color: '#455265', metalness: 0.24, roughness: 0.68 },
+}
 function Scene({
   model,
   entries,
   settings,
   preview,
+  materialPreset,
   onSelect,
   onMeasure,
   onAngle,
@@ -116,6 +122,7 @@ function Scene({
   model: Model
   entries: Entry[]
   settings: Settings
+  materialPreset?: string
   preview: boolean
   onSelect?: (id: string) => void
   onMeasure?: (point: Vec) => void
@@ -232,6 +239,20 @@ function Scene({
       record.materials.forEach((material, index) => {
         const source = record.source[index]
         if (material instanceof T.MeshStandardMaterial) {
+          if (source instanceof T.MeshStandardMaterial) {
+            const preset =
+              materialPreset && Object.hasOwn(appearance, materialPreset)
+                ? appearance[materialPreset]
+                : undefined
+            material.color.copy(source.color)
+            material.metalness = source.metalness
+            material.roughness = source.roughness
+            if (preset) {
+              material.color.set(preset.color)
+              material.metalness = preset.metalness
+              material.roughness = preset.roughness
+            }
+          }
           material.wireframe = settings.mode === 'wireframe'
           if (source instanceof T.MeshStandardMaterial) {
             material.emissive.copy(source.emissive)
@@ -344,10 +365,12 @@ export default function Viewer({
   onMeasure,
   onAngle,
   preview = false,
+  materialPreset,
 }: {
   model: Model
   entries: Entry[]
   settings: Settings
+  materialPreset?: string
   preview?: boolean
   onSelect?: (id: string) => void
   onMeasure?: (point: Vec) => void
@@ -371,6 +394,7 @@ export default function Viewer({
         entries={entries}
         settings={settings}
         preview={preview}
+        materialPreset={materialPreset}
         onSelect={onSelect}
         onMeasure={onMeasure}
         onAngle={onAngle}

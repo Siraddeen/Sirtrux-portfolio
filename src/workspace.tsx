@@ -354,6 +354,9 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                   }
                 >
                   <Viewer
+                    materialPreset={
+                      imported ? undefined : project?.specifications?.['Workspace material']
+                    }
                     preview={new URLSearchParams(location.search).get('render') === 'fixture'}
                     model={active}
                     entries={entries}
