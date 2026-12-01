@@ -52,3 +52,8 @@
 - Add owner-only draft import and private procedural previews for the nine original projects.
 - Reserve imported slugs in PostgreSQL and preserve existing owner projects.
 - Restrict hosted Workbench routes to published catalogue records.
+
+## V2.4.3
+
+- Add owner-only permanent project and CMS deletion, with a separate withdrawal step.
+- Add individual and bulk cleanup for unused uploads, with authoritative reference checks, Storage API retries, and managed usage metadata.

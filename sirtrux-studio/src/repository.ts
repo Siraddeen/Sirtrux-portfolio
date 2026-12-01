@@ -87,7 +87,11 @@ export async function stage(field: AssetField, file: File) {
     await json(
       await fetch('/__sirtrux/asset/' + path, {
         method: 'PUT',
-        headers: { ...headers, 'Content-Type': contentType },
+        headers: {
+          ...headers,
+          'Content-Type': contentType,
+          'X-Sirtrux-Filename': encodeURIComponent(file.name.slice(0, 255)),
+        },
         body: bytes,
       }),
     )
@@ -96,7 +100,11 @@ export async function stage(field: AssetField, file: File) {
     // ArrayBuffer takes the SDK's raw-body route, which applies contentType to the request.
     const { error } = await client.storage
       .from('portfolio-visualizations')
-      .upload(path, bytes, { contentType, upsert: false })
+      .upload(path, bytes, {
+        contentType,
+        upsert: false,
+        metadata: { filename: file.name.split(/[\\/]/).at(-1)?.slice(0, 255) },
+      })
       .catch((cause: unknown) => {
         throw new Error('Storage upload failed. Check your connection and try again.', { cause })
       })

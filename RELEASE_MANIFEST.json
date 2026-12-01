@@ -1,5 +1,5 @@
 {
-  "name":"SIRTRUX Engineering Platform","targetVersion":"2.4.2","channel":"local-release-candidate",
+  "name":"SIRTRUX Engineering Platform","targetVersion":"2.4.3","channel":"local-release-candidate",
   "applications":{"portfolio":".","studio":"sirtrux-studio"},"contracts":"@sirtrux/contracts@2.1.0",
-  "acceptanceReport":"docs/V2.4.2_IMPLEMENTATION_REPORT.md"
+  "acceptanceReport":"docs/V2.4.3_IMPLEMENTATION_REPORT.md"
 }

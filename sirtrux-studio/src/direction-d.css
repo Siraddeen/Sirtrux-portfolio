@@ -44,3 +44,5 @@ select {
   background: #181d23;
   border-color: var(--studio-line);
 }
+
+button.danger { color: #ffb4ad; border-color: #ad615d; }

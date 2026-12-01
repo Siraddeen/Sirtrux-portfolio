@@ -1,3 +1,9 @@
+import {
+  guardLocalReferences,
+  localAssetInventory,
+  localLifecycle,
+  rememberFilename,
+} from './lifecycle.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
@@ -10,7 +16,7 @@ import { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
 
 import { cmsKind, cmsAssetKeys } from '@sirtrux/contracts/cms'
 import { cmsState, cmsMutation } from './cms-store.ts'
-import { localApprove, localLibrary, localApprovals } from './asset-library.ts'
+import { localApprove, localApprovals } from './asset-library.ts'
 
 interface RecordData {
   id: string
@@ -78,19 +84,19 @@ export function localPublishing(): Plugin {
             if (mode === 'editor') {
               if (!editor) return json(res, 404, { error: 'Not found.' })
               if (req.method === 'GET') return json(res, 200, await cmsState(base))
-              if (req.method === 'POST')
+              if (req.method === 'POST') {
+                const input = JSON.parse((await body(req, 262144)).toString())
+                await guardLocalReferences(base, input.content)
                 return json(
                   res,
                   200,
-                  await cmsMutation(
-                    base,
-                    JSON.parse((await body(req, 262144)).toString()),
-                    async (slug) =>
-                      (await read()).some(
-                        (record) => projectSchema.safeParse(record.published).data?.slug === slug,
-                      ),
+                  await cmsMutation(base, input, async (slug) =>
+                    (await read()).some(
+                      (record) => projectSchema.safeParse(record.published).data?.slug === slug,
+                    ),
                   ),
                 )
+              }
             } else if (req.method === 'GET') {
               const kind = cmsKind.parse(mode)
               return json(
@@ -104,19 +110,20 @@ export function localPublishing(): Plugin {
             return json(res, 404, { error: 'Not found.' })
           }
           if (path === '/library' && editor) {
-            if (req.method === 'GET') return json(res, 200, await localLibrary(base))
-            if (req.method === 'POST')
-              return json(
-                res,
-                200,
-                await localApprove(base, JSON.parse((await body(req, 4096)).toString()).path),
-              )
+            if (req.method === 'GET')
+              return json(res, 200, await localAssetInventory(base, await read()))
+            if (req.method === 'POST') {
+              const input = JSON.parse((await body(req, 4096)).toString())
+              await guardLocalReferences(base, input.path)
+              return json(res, 200, await localApprove(base, input.path))
+            }
           }
           const asset = path.split('/').at(-1) ?? ''
           if (path.startsWith('/asset/') && assetPattern.test(asset)) {
             const [name, suffix] = asset.split('.')
             if (!name || !suffix) return json(res, 404, { error: 'Asset unavailable.' })
             if (req.method === 'PUT' && editor) {
+              await guardLocalReferences(base, asset)
               const bytes = await body(req, maxModelBytes)
               if (!bytes.length) throw new Error('Empty asset.')
               if (suffix === 'glb' || suffix === 'gltf')
@@ -125,6 +132,7 @@ export function localPublishing(): Plugin {
                 throw new Error('Expected a PDF file.')
               await mkdir(base, { recursive: true })
               await writeFile(join(base, asset), bytes, { flag: 'wx' })
+              await rememberFilename(base, asset, req.headers['x-sirtrux-filename'])
               return json(res, 201, { path: asset })
             }
             const published = (await read()).some((r) => {
@@ -160,6 +168,12 @@ export function localPublishing(): Plugin {
             }
           }
           if (!editor) return json(res, 404, { error: 'Not found.' })
+          if (req.method === 'POST' && path === '/lifecycle')
+            return json(
+              res,
+              200,
+              await localLifecycle(base, JSON.parse((await body(req, 4096)).toString()), await read()),
+            )
           if (req.method === 'GET' && path === '/studio') return json(res, 200, await read())
           if (req.method !== 'POST' || !['/studio', '/catalogue'].includes(path))
             return json(res, 404, { error: 'Not found.' })
@@ -211,6 +225,7 @@ export function localPublishing(): Plugin {
               )
             )
               return json(res, 409, { error: 'This slug is already used by another project or draft.' })
+            await guardLocalReferences(base, project)
             record.draft = project
           } else if (command.action === 'publish') {
             if (record.archived) throw new Error('Restore this project first.')
