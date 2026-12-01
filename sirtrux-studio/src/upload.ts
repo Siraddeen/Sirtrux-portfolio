@@ -53,8 +53,8 @@ export async function prepareUpload(field: AssetField, file: File) {
     } else if (field === 'pdf') {
       const decoder = new TextDecoder()
       const header = decoder.decode(new Uint8Array(bytes, 0, Math.min(10, bytes.byteLength)))
-      const trailer = decoder.decode(bytes.slice(-1024))
-      if (!/^%PDF-[12]\.\d/.test(header) || !/%%EOF[\s\x00]*$/.test(trailer))
+      const trailer = decoder.decode(bytes.slice(-1024)).replaceAll(String.fromCharCode(0), ' ')
+      if (!/^%PDF-[12]\.\d/.test(header) || !trailer.trimEnd().endsWith('%%EOF'))
         throw new Error('Expected a PDF header and end-of-file marker.')
     } else {
       const prefix = new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength))
