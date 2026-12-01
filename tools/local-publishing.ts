@@ -4,6 +4,7 @@ import { createReadStream } from 'node:fs'
 import { resolve, join } from 'node:path'
 import type { Plugin } from 'vite'
 import { projectSchema } from '@sirtrux/contracts'
+import catalogue from '../shared/catalogue.json' with { type: 'json' }
 import { assetFields, assetPattern, assetMime, isAssetKind } from '@sirtrux/contracts/assets'
 import { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
 
@@ -160,9 +161,24 @@ export function localPublishing(): Plugin {
           }
           if (!editor) return json(res, 404, { error: 'Not found.' })
           if (req.method === 'GET' && path === '/studio') return json(res, 200, await read())
-          if (req.method !== 'POST' || path !== '/studio') return json(res, 404, { error: 'Not found.' })
+          if (req.method !== 'POST' || !['/studio', '/catalogue'].includes(path))
+            return json(res, 404, { error: 'Not found.' })
           const command = JSON.parse((await body(req, 1024 * 1024)).toString('utf8'))
           const records = await read()
+          const importing = path === '/catalogue'
+          if (importing) {
+            const project = catalogue.find((item) => item.slug === command.slug)
+            if (!project) throw new Error('Unknown catalogue project.')
+            if (
+              records.some(
+                (item) =>
+                  projectSchema.safeParse(item.draft).data?.slug === project.slug ||
+                  projectSchema.safeParse(item.published).data?.slug === project.slug,
+              )
+            )
+              return json(res, 409, { error: 'Catalogue slug is already used by a project or draft.' })
+            Object.assign(command, { action: 'save', content: project, id: undefined })
+          }
           const current = records.find((item) => item.id === command.id)
           if (current && current.version !== command.version)
             throw new Error('This draft has changed. Refresh and retry.')
@@ -177,7 +193,24 @@ export function localPublishing(): Plugin {
           if (command.action === 'save') {
             if (record.archived) throw new Error('Restore this project first.')
             const project = projectSchema.parse(command.content)
-            if (project.source !== 'approved') throw new Error('Expected an owner-authored record.')
+            const existing = projectSchema.safeParse(record.draft).data
+            if (
+              !importing &&
+              (project.source === 'fixture' || existing?.source === 'fixture') &&
+              (existing?.source !== project.source ||
+                existing?.slug !== project.slug ||
+                existing?.fixture !== project.fixture)
+            )
+              throw new Error('Catalogue identity cannot be changed.')
+            if (
+              records.some(
+                (item) =>
+                  item !== record &&
+                  (projectSchema.safeParse(item.draft).data?.slug === project.slug ||
+                    projectSchema.safeParse(item.published).data?.slug === project.slug),
+              )
+            )
+              return json(res, 409, { error: 'This slug is already used by another project or draft.' })
             record.draft = project
           } else if (command.action === 'publish') {
             if (record.archived) throw new Error('Restore this project first.')

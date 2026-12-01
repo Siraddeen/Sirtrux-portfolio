@@ -1,0 +1,139 @@
+[
+  {
+    "slug": "slider-crank",
+    "title": "Slider-crank mechanism",
+    "category": "Mechanical Mechanisms",
+    "software": "Procedural fixture",
+    "summary": "Explore how a rotating crank drives a reciprocating piston through a fixed-length connecting rod.",
+    "date": "2026-11-30",
+    "featured": true,
+    "source": "fixture",
+    "fixture": "slider-crank",
+    "specifications": {
+      "Crank radius": "34 mm",
+      "Rod length": "94 mm",
+      "Piston stroke": "68 mm"
+    },
+    "assembly": true,
+    "motion": true
+  },
+  {
+    "slug": "mechanical-flange",
+    "title": "Mechanical flange",
+    "category": "Mechanical Components",
+    "software": "Procedural fixture",
+    "summary": "Inspect a flanged coupling with a central bore and a six-hole bolt pattern.",
+    "date": "2026-11-30",
+    "featured": true,
+    "source": "fixture",
+    "fixture": "flange",
+    "drawing": "/drawings/flange.svg",
+    "pdf": "/drawings/flange.pdf",
+    "caseStudy": "### Modeling approach\n\nThe fixture uses an extruded annulus and equally spaced bolt holes. Compare the front-view drawing with the mesh workspace to inspect the overall diameter, bore, and pitch circle.\n\n### Limitations\n\nDimensions describe the procedural fixture. Tolerances and material are unspecified.",
+    "specifications": {
+      "Outside diameter": "144 mm",
+      "Bore diameter": "48 mm",
+      "Bolt circle": "110 mm"
+    },
+    "assembly": false,
+    "motion": false
+  },
+  {
+    "slug": "fastener-assembly",
+    "title": "Nut, bolt & washer",
+    "category": "Mechanical Assemblies",
+    "software": "Procedural fixture",
+    "summary": "Separate the individual parts of a bolted connection and inspect their placement on the fastener axis.",
+    "date": "2026-11-30",
+    "featured": true,
+    "source": "fixture",
+    "fixture": "fastener",
+    "comparison": {
+      "before": "/renders/fastener.webp",
+      "after": "/renders/fastener-exploded.webp",
+      "beforeLabel": "Assembled fixture",
+      "afterLabel": "Exploded fixture"
+    },
+    "assembly": true,
+    "motion": false
+  },
+  {
+    "slug": "knuckle-joint",
+    "title": "Knuckle joint",
+    "category": "Mechanical Assemblies",
+    "software": "Procedural fixture",
+    "summary": "Articulate a pin-constrained link between its configured angular limits.",
+    "date": "2026-11-30",
+    "featured": false,
+    "source": "fixture",
+    "fixture": "knuckle",
+    "assembly": true,
+    "motion": true
+  },
+  {
+    "slug": "stepped-shaft",
+    "title": "Stepped shaft",
+    "category": "3D Modeling",
+    "software": "Procedural fixture",
+    "summary": "Inspect concentric shaft shoulders and diameter transitions.",
+    "date": "2026-11-30",
+    "featured": false,
+    "source": "fixture",
+    "fixture": "shaft",
+    "assembly": false,
+    "motion": false
+  },
+  {
+    "slug": "bearing-housing",
+    "title": "Bearing housing",
+    "category": "3D Modeling",
+    "software": "Procedural fixture",
+    "summary": "Inspect a mounting base and the bore of a bearing support.",
+    "date": "2026-11-30",
+    "featured": false,
+    "source": "fixture",
+    "fixture": "housing",
+    "assembly": false,
+    "motion": false
+  },
+  {
+    "slug": "mounting-bracket",
+    "title": "Mounting bracket",
+    "category": "Image-to-CAD",
+    "software": "Procedural fixture",
+    "summary": "Explore a simplified bracket placeholder for the image-to-CAD case study.",
+    "date": "2026-11-30",
+    "featured": false,
+    "source": "fixture",
+    "fixture": "bracket",
+    "assembly": false,
+    "motion": false
+  },
+  {
+    "slug": "mechanism-platform",
+    "title": "Mechanisms platform",
+    "category": "Engineering Experiments",
+    "software": "Procedural fixture",
+    "summary": "Inspect separate linkage modules and repeated components in a nested assembly.",
+    "date": "2026-11-30",
+    "featured": false,
+    "source": "fixture",
+    "fixture": "hierarchy",
+    "assembly": true,
+    "motion": true
+  },
+  {
+    "slug": "flange-drawing",
+    "title": "Flange engineering drawing",
+    "category": "2D Drafting",
+    "software": "Procedural fixture",
+    "summary": "Read the front view of the procedural flange with dimension callouts and a bolt circle.",
+    "date": "2026-11-30",
+    "featured": false,
+    "source": "fixture",
+    "drawing": "/drawings/flange.svg",
+    "pdf": "/drawings/flange.pdf",
+    "assembly": false,
+    "motion": false
+  }
+]

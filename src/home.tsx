@@ -19,6 +19,11 @@ export default function Home() {
   const { data, isError } = useProjects()
   const reduced = useReducedMotion()
   const site = useWebsite()
+  const featured = (
+    site?.featuredProjects
+      ? site.featuredProjects.flatMap((slug) => data?.filter((p) => p.slug === slug) ?? [])
+      : (data?.filter((p) => p.featured) ?? [])
+  ).slice(0, 3)
   const hero = useMediaUrl(site?.heroImage)
   useEffect(() => {
     const originalTitle = document.title
@@ -80,7 +85,14 @@ export default function Home() {
                 </span>
                 <span>ISOMETRIC · 3D</span>
               </div>
-              <Link className="hero-model" to="/workspace/fastener-assembly">
+              <Link
+                className="hero-model"
+                to={
+                  data?.some((project) => project.slug === 'fastener-assembly')
+                    ? '/workspace/fastener-assembly'
+                    : '/projects'
+                }
+              >
                 <img
                   src="/renders/fastener-presentation.webp"
                   alt="Exploded view of a procedural fastener assembly in steel finish"
@@ -116,16 +128,15 @@ export default function Home() {
           </Link>
         </div>
         {data ? (
-          <div className="cards">
-            {(site?.featuredProjects
-              ? site.featuredProjects.flatMap((slug) => data.filter((p) => p.slug === slug))
-              : data.filter((p) => p.featured)
-            )
-              .slice(0, 3)
-              .map((p) => (
+          featured.length ? (
+            <div className="cards">
+              {featured.map((p) => (
                 <ProjectCard key={p.slug} project={p} />
               ))}
-          </div>
+            </div>
+          ) : (
+            <p>No featured projects have been published yet.</p>
+          )
         ) : (
           <LoadState error={isError} />
         )}

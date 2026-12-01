@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { fixtures } from './data'
+import type { fixtures } from '@sirtrux/contracts'
 import { knuckleJoint, jointValue, sliderPose, rodLength } from './engineering'
 
 export type Fixture = (typeof fixtures)[number]

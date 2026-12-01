@@ -6,9 +6,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $out = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $root 'release' }
 [IO.Directory]::CreateDirectory($out) | Out-Null
-$archivePath = Join-Path $out 'SIRTRUX_Engineering_Platform_V2.4.1.zip'
-$files = @('.env.example','.gitattributes','.gitignore','.prettierrc.json','AGENTS.md','CHANGELOG.md','MASTER_V2.3.md','README.md','index.html','package.json','package-lock.json','netlify.toml','tsconfig.json','vite.config.ts','vitest.config.ts','eslint.config.js','playwright.config.ts','RELEASE_MANIFEST.json')
-$dirs = @('docs','public','scripts','src','supabase','tests','shared/contracts','tools','vendor','sirtrux-studio/src','sirtrux-studio/vendor')
+$archivePath = Join-Path $out 'SIRTRUX_Engineering_Platform_V2.4.2.zip'
+$files = @('.env.example','.gitattributes','.gitignore','.prettierrc.json','AGENTS.md','CHANGELOG.md','MASTER_V2.3.md','README.md','shared/catalogue.json','index.html','package.json','package-lock.json','netlify.toml','tsconfig.json','vite.config.ts','vitest.config.ts','eslint.config.js','playwright.config.ts','RELEASE_MANIFEST.json')
+$dirs = @('docs','public','scripts','src','supabase','tests','shared/contracts','tools','vendor','sirtrux-studio/src','sirtrux-studio/public','sirtrux-studio/vendor')
 $sourceExtensions = @('.ts','.tsx','.css','.js','.mjs','.ps1','.py','.md','.json','.sql','.svg','.webp','.pdf','.glb','.tgz')
 $zipEntries = @($files)
 $zipEntries += @(".env.example","README.md","index.html","package.json","package-lock.json","netlify.toml","tsconfig.json","vite.config.ts","eslint.config.js") | ForEach-Object { "sirtrux-studio/" + $_ }
@@ -38,14 +38,14 @@ if ($VerifyBuild) {
     [IO.Compression.ZipFile]::ExtractToDirectory($archivePath,$verifyPath)
     Push-Location -LiteralPath $verifyPath
     try {
-        npm ci --no-fund --prefer-offline
-        if ($LASTEXITCODE -ne 0) { throw 'Clean npm ci failed.' }
-        npm run build
-        if ($LASTEXITCODE -ne 0) { throw 'Clean Portfolio build failed.' }
         npm --prefix sirtrux-studio ci --no-fund --prefer-offline
         if ($LASTEXITCODE -ne 0) { throw 'Clean Studio npm ci failed.' }
         npm --prefix sirtrux-studio run build
         if ($LASTEXITCODE -ne 0) { throw 'Clean Studio build failed.' }
+        npm ci --no-fund --prefer-offline
+        if ($LASTEXITCODE -ne 0) { throw 'Clean npm ci failed.' }
+        npm run build
+        if ($LASTEXITCODE -ne 0) { throw 'Clean Portfolio build failed.' }
     } finally {
         Pop-Location
         $resolvedVerify = (Resolve-Path -LiteralPath $verifyPath).Path
@@ -61,7 +61,7 @@ $hashStream = [IO.File]::OpenRead($archivePath)
 try {
     $sha = [BitConverter]::ToString($sha256.ComputeHash($hashStream)).Replace("-", "").ToLowerInvariant()
 } finally { $hashStream.Dispose(); $sha256.Dispose() }
-$checksum = Join-Path $out 'SHA256SUMS-V2.4.1.txt'
+$checksum = Join-Path $out 'SHA256SUMS-V2.4.2.txt'
 "$sha  $([IO.Path]::GetFileName($archivePath))" | Set-Content -LiteralPath $checksum -Encoding ASCII
 Write-Output "$archivePath ($((Get-Item -LiteralPath $archivePath).Length) bytes)"
 Write-Output "SHA-256 $sha"

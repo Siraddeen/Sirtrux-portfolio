@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Box3, Euler, Quaternion, Vector3 } from 'three'
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
-import { hasModel, localProjects, type Project } from './data'
+import { hasModel, type Project } from './data'
 import { disposeModel, makeFixture } from './geometry'
 import { fetchModel, maxModelBytes, parseModel } from './import-model'
 import { useProjects } from './repository'
@@ -31,8 +31,7 @@ export default function Workspace({ lab = false }: { lab?: boolean }) {
   const { slug } = useParams()
   const { data, isError } = useProjects()
   if (!data) return <LoadState error={isError} />
-  const project =
-    data.find((item) => item.slug === slug) ?? localProjects.find((item) => item.slug === slug)
+  const project = data.find((item) => item.slug === slug)
   if (
     slug !== 'local-import' &&
     (!project || !hasModel(project) || (lab && !(project.lab ?? (project.motion || project.assembly))))
