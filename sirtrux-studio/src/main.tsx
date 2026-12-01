@@ -17,6 +17,7 @@ import {
 import '@fontsource-variable/inter'
 import './style.css'
 import './experience.css'
+import './direction-d.css'
 import ConversionPackage from './conversion-package'
 import ProjectImages from './project-images'
 import MechanismEditor from './mechanism'

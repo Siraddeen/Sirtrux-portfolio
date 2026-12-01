@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test'
+
+test('presentation preserves inspection settings and restores the original finish', async ({ page }) => {
+  await page.goto('/workspace/fastener-assembly')
+  await expect(page.locator('.viewport canvas').first()).toBeVisible()
+  const mode = page.getByRole('button', { name: 'Inspection mode', exact: true })
+  const grid = page.getByRole('checkbox', { name: 'Grid', exact: true })
+  const finish = page.getByRole('combobox', { name: 'Finish', exact: true })
+  await grid.setChecked(true)
+  const start = Date.now()
+  await mode.click()
+  const presentation = page.getByRole('button', { name: 'Presentation mode', exact: true })
+  await expect(presentation).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  console.log('Presentation click to state assertion and two animation frames:', Date.now() - start, 'ms')
+  await presentation.click()
+  await expect(mode).toHaveAttribute('aria-pressed', 'false')
+  await expect(grid).toBeChecked()
+  await finish.selectOption('Machined steel')
+  await expect(finish).toHaveValue('Machined steel')
+  await finish.selectOption('Original')
+  await expect(finish).toHaveValue('Original')
+})

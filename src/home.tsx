@@ -80,15 +80,15 @@ export default function Home() {
                 </span>
                 <span>ISOMETRIC · 3D</span>
               </div>
-              <Link className="hero-model" to="/workspace/slider-crank">
+              <Link className="hero-model" to="/workspace/fastener-assembly">
                 <img
-                  src="/renders/slider-crank.webp"
-                  alt="Procedural slider-crank assembly with a copper crank, steel rod, and cylindrical piston"
+                  src="/renders/fastener-presentation.webp"
+                  alt="Exploded view of a procedural fastener assembly in steel finish"
                   fetchPriority="high"
                 />
               </Link>
               <figcaption>
-                <span>Slider-crank mechanism</span>
+                <span>Exploded fastener assembly</span>
                 <small>Procedural fixture</small>
               </figcaption>
             </figure>

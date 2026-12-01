@@ -29,3 +29,9 @@
 ## V2.2.1
 
 - Redesigned Portfolio, the engineering workspace and Studio. Added one-canvas comparison views, session finishes, and in-editor GLB inspection.
+
+## V2.3.0
+
+- Apply Direction D to Portfolio and Studio.
+- Add neutral environment lighting and grid-free presentation to the public engineering workspace.
+- Add a procedural fastener hero render and a local release verification report.

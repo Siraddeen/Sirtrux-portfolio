@@ -46,6 +46,7 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
     () => ({ ...defaults, angle: isFixtureKnuckle ? 22 : defaults.angle, knuckle: isFixtureKnuckle }),
     [isFixtureKnuckle],
   )
+  const [presentation, setPresentation] = useState(false)
   const [immersive, setImmersive] = useState(false)
   const [layout, setLayout] = useState<ViewportLayout>(1)
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 790px)').matches)
@@ -242,7 +243,14 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
       >
         {active ? (
           <>
-            <div className="toolbar">
+            <div className="toolbar" aria-label="Engineering tools">
+              <button
+                aria-pressed={presentation}
+                title="Switch between inspection and grid-free presentation"
+                onClick={() => setPresentation(!presentation)}
+              >
+                {presentation ? 'Presentation mode' : 'Inspection mode'}
+              </button>
               <button
                 aria-pressed={panels.tree}
                 onClick={() => setPanels({ ...panels, tree: !panels.tree })}
@@ -399,6 +407,7 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                 >
                   <Viewer
                     layout={effectiveLayout}
+                    presentation={presentation}
                     componentPresets={componentPresets}
                     materialPreset={
                       material ||

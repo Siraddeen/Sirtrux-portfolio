@@ -7,3 +7,9 @@ The public theme preserves the existing light palette and stored theme preferenc
 Studio uses a grouped navigation rail and compact content panels. Standard visualization upload is in the main editor. Legacy conversion tools stay collapsed. File inputs and fieldsets can shrink to the mobile content width.
 
 The workspace toolbar retains text labels. Orthographic comparison cells are read-only. Selection and orbit are available in the primary cell. Mobile widths use one viewport. Workspace and component material overrides are inspection controls for that session.
+
+## V2.3 Direction D
+
+Carbon #0C0E11 grounds the public pages. Graphite #181D23 defines panels and Gunmetal #303841 marks boundaries. Titanium #C4CDD5 supports secondary copy. Precision Cyan #82D6E8 denotes actions and selection.
+
+The home render sits behind the introductory copy on desktop and follows it on narrow screens. Use original, clearly labeled fixture imagery when managed media is absent. Presentation mode hides inspection guides while retaining the saved viewport settings.

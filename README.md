@@ -61,6 +61,6 @@ Windows systems that reserve the default development ports can use alternate mat
 
 Run npm run doctor and npm run dev:all to check and start both apps. See [V2.2 converter setup and acceptance report](docs/V2.2_IMPLEMENTATION_REPORT.md).
 
-## V2.2.1 workflow
+## V2.3.0 workflow
 
-Start both apps with npm run dev:all. See [visual acceptance and owner workflow](docs/V2.2.1_IMPLEMENTATION_REPORT.md).
+Run `npm ci` and `npm --prefix sirtrux-studio ci` from the repository root, then run `npm run dev:all`. The launcher prints both local URLs. Use Studio to stage and privately inspect manually converted GLB files before publishing. See the [implementation report](docs/V2.3_IMPLEMENTATION_REPORT.md).

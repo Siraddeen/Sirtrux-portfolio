@@ -1,0 +1,46 @@
+:root {
+  --studio-bg: #0c0e11;
+  --studio-panel: #181d23;
+  --studio-raised: #242b33;
+  --studio-line: #303841;
+  --studio-accent: #82d6e8;
+}
+body {
+  background: var(--studio-bg);
+}
+.rail {
+  background: #111419;
+}
+.rail .nav-section {
+  color: #a8b5bf;
+}
+.rail nav a {
+  color: #c4cdd5;
+}
+.content .mode {
+  color: var(--studio-accent);
+}
+button,
+.button {
+  background: var(--studio-raised);
+  border-color: var(--studio-line);
+}
+.primary {
+  background: var(--studio-accent);
+  color: #0c0e11;
+  border-color: var(--studio-accent);
+}
+input:not([type='checkbox']),
+textarea,
+select {
+  background: #111419;
+  border-color: #48525c;
+}
+.panel,
+.metrics div {
+  background: var(--studio-panel);
+}
+.studio-model {
+  background: #181d23;
+  border-color: var(--studio-line);
+}

@@ -29,7 +29,7 @@ export default function Detail() {
     .filter((p) => p.slug !== slug && (p.category === project.category || (p.motion && project.motion)))
     .slice(0, 3)
   return (
-    <article className="wrap page">
+    <article className="wrap page project-case-study">
       <div className="crumb">
         <Link to="/projects">Projects</Link> / {project.title}
       </div>

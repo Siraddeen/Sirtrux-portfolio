@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 const phase = process.argv[2]
 if (!['before', 'after'].includes(phase)) throw new Error('Pass before or after.')
-const out = 'release/evidence/v2.2.1'
+const out = process.env.SIRTRUX_EVIDENCE_DIR ?? 'release/evidence/v2.2.1'
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({
   channel: process.env.SIRTRUX_BROWSER_CHANNEL ?? 'chromium',
@@ -11,7 +11,7 @@ const browser = await chromium.launch({
 const portfolio = 'http://127.0.0.1:' + (process.env.SIRTRUX_PORTFOLIO_PORT ?? 58323)
 const studio = 'http://127.0.0.1:' + (process.env.SIRTRUX_STUDIO_PORT ?? 58324)
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark' })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: 'dark', reducedMotion: 'reduce' })
   const capture = async (name) => {
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: out + '/' + phase + '-' + name + '.png', animations: 'disabled' })
@@ -24,6 +24,8 @@ try {
     ['/lab', 'lab'],
     ['/sirtrux', 'technology'],
     ['/benchmarks', 'benchmarks'],
+    ['/about', 'about'],
+    ['/contact', 'contact'],
   ]) {
     await page.goto(portfolio + route)
     await page.getByRole('heading', { level: 1 }).waitFor()
@@ -38,6 +40,10 @@ try {
       if (phase === 'after') {
         await page.getByRole('combobox', { name: 'Finish', exact: true }).selectOption('Machined steel')
         await capture('metal')
+        if (await page.getByRole('button', { name: 'Inspection mode', exact: true }).count()) {
+          await page.getByRole('button', { name: 'Inspection mode', exact: true }).click()
+          await capture('presentation')
+        }
         await page.getByRole('combobox', { name: 'Viewports' }).selectOption('4')
         await capture('multi-viewport')
       }
@@ -75,6 +81,17 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   for (const [url, name] of [
     [portfolio, 'mobile-public'],
+    [portfolio + '/projects', 'mobile-gallery'],
+    [portfolio + '/projects/mechanical-flange', 'mobile-case-study'],
+    [portfolio + '/workspace/fastener-assembly', 'mobile-workspace'],
+    [portfolio + '/lab', 'mobile-lab'],
+    [portfolio + '/sirtrux', 'mobile-technology'],
+    [portfolio + '/benchmarks', 'mobile-benchmarks'],
+    [portfolio + '/about', 'mobile-about'],
+    [portfolio + '/contact', 'mobile-contact'],
+    [studio, 'mobile-studio-dashboard'],
+    [studio + '/assets', 'mobile-studio-assets'],
+    [studio + '/publication', 'mobile-studio-publication'],
     [studio + '/projects/new', 'mobile-studio'],
   ]) {
     await page.goto(url)

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as T from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
 import { ViewportLayoutRenderer, type ViewportLayout } from './viewport-layout'
+import StudioLighting from './studio-lighting'
 import { advanceAngle } from './engineering'
 
 const views = {
@@ -135,6 +136,7 @@ function Scene({
   preview,
   materialPreset,
   componentPresets,
+  presentation,
   layout,
   onSelect,
   onMeasure,
@@ -144,6 +146,7 @@ function Scene({
   entries: Entry[]
   settings: Settings
   materialPreset?: string
+  presentation?: boolean
   componentPresets?: Record<string, string>
   layout: ViewportLayout
   preview: boolean
@@ -324,22 +327,23 @@ function Scene({
   }
   return (
     <>
-      <color attach="background" args={[preview ? '#111c29' : '#101924']} />
-      <ambientLight intensity={1.7} />
-      <hemisphereLight args={['#c9e7ff', '#665244', 1.6]} />
+      <color attach="background" args={[presentation ? '#181d23' : preview ? '#171d24' : '#10171e']} />
+      <StudioLighting />
+      <ambientLight intensity={0.32} />
+      <hemisphereLight args={['#e3eef2', '#43464a', 0.62]} />
       <directionalLight
         color="#e5f4ff"
-        intensity={3.8}
+        intensity={2.3}
         position={[center.x - 45, center.y + 100, center.z + 125]}
       />
       <directionalLight
-        color="#5199d4"
-        intensity={2.4}
+        color="#bbd8eb"
+        intensity={1.6}
         position={[center.x + 150, center.y + 40, center.z - 85]}
       />
       <directionalLight
-        color="#d0a57e"
-        intensity={1.1}
+        color="#d9dce0"
+        intensity={0.52}
         position={[center.x - 70, center.y - 125, center.z + 30]}
       />
       <primitive
@@ -360,13 +364,13 @@ function Scene({
         }}
         dispose={null}
       />
-      {settings.grid && (
+      {settings.grid && !presentation && (
         <gridHelper
           args={[span * 3, 42, '#385777', '#253b50']}
           position={[center.x, box.min.y - span * 0.07, center.z]}
         />
       )}
-      {settings.axes && <axesHelper args={[span / 3]} />}
+      {settings.axes && !presentation && <axesHelper args={[span / 3]} />}
       {settings.points.map((point, index) => (
         <mesh key={index} position={point}>
           <sphereGeometry args={[span * 0.012, 12, 8]} />
@@ -386,7 +390,7 @@ function Scene({
       )}
       <CameraRig bounds={layout === 1 ? box : comparisonBounds} settings={settings} layout={layout} />
       {layout !== 1 && <ViewportLayoutRenderer layout={layout} bounds={comparisonBounds} />}
-      {!preview && layout === 1 && (
+      {!preview && !presentation && layout === 1 && (
         <GizmoHelper alignment="bottom-right" margin={[65, 65]}>
           <GizmoViewport axisColors={['#d66c69', '#61b287', '#68a8db']} labelColor="#fff" />
         </GizmoHelper>
@@ -405,11 +409,13 @@ export default function Viewer({
   layout = 1,
   materialPreset,
   componentPresets,
+  presentation,
 }: {
   model: Model
   entries: Entry[]
   settings: Settings
   materialPreset?: string
+  presentation?: boolean
   componentPresets?: Record<string, string>
   layout?: ViewportLayout
   preview?: boolean
@@ -446,7 +452,13 @@ export default function Viewer({
       frameloop="demand"
       fallback={<p className="viewport-fallback">WebGL is unavailable in this browser.</p>}
       camera={{ near: 0.01, far: 1000000, fov: 36, position: [0, 0, 250] }}
-      gl={{ antialias: true, localClippingEnabled: true, preserveDrawingBuffer: preview }}
+      gl={{
+        antialias: true,
+        localClippingEnabled: true,
+        preserveDrawingBuffer: preview,
+        toneMapping: T.AgXToneMapping,
+        outputColorSpace: T.SRGBColorSpace,
+      }}
       onPointerMissed={() => {
         if (!settings.measure) onSelect?.('')
       }}
@@ -459,6 +471,7 @@ export default function Viewer({
         layout={layout}
         materialPreset={materialPreset}
         componentPresets={componentPresets}
+        presentation={presentation}
         onSelect={onSelect}
         onMeasure={onMeasure}
         onAngle={onAngle}
