@@ -41,3 +41,8 @@
 - Use Google OAuth backed by explicit single-owner authorization.
 - Enforce the public project field boundary and extend local authorization tests.
 - Add Studio project and asset filters, expand Portfolio search, and identify occupied development ports.
+
+## V2.4.1
+
+- Validate Studio uploads by file contents and send an explicit format-specific Content-Type to Supabase Storage.
+- Distinguish invalid formats, owner authorization failures and storage errors without staging failed uploads.
