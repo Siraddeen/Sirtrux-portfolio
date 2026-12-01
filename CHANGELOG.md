@@ -35,3 +35,9 @@
 - Apply Direction D to Portfolio and Studio.
 - Add neutral environment lighting and grid-free presentation to the public engineering workspace.
 - Add a procedural fastener hero render and a local release verification report.
+
+## V2.4.0
+
+- Use Google OAuth backed by explicit single-owner authorization.
+- Enforce the public project field boundary and extend local authorization tests.
+- Add Studio project and asset filters, expand Portfolio search, and identify occupied development ports.

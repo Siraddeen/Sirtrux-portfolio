@@ -2,6 +2,8 @@ import { createServer } from 'node:net'
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
+import { join } from 'node:path'
+import { parseEnv } from 'node:util'
 
 const vite = ['node_modules/vite/bin/vite.js', 'sirtrux-studio/node_modules/vite/bin/vite.js']
 const ports = [
@@ -22,10 +24,47 @@ if (
 )
   throw new Error('Configure two distinct development ports from 1024 to 65535.')
 const availability = await Promise.all(ports.map(probe))
+async function identify(origin, app) {
+  try {
+    const response = await fetch(origin, { redirect: 'error', signal: AbortSignal.timeout(1500) })
+    return response.ok && (await response.text()).includes('name="sirtrux-app" content="' + app + '"')
+  } catch {
+    return false
+  }
+}
+const names = ['portfolio', 'studio']
+const occupied = await Promise.all(
+  availability.map(async (status, i) =>
+    status === 'EADDRINUSE'
+      ? (await identify(origins[i], names[i]))
+        ? 'expected application running'
+        : 'occupied by an unknown application'
+      : status,
+  ),
+)
+function environmentStatus(root) {
+  const values = Object.assign(
+    {},
+    ...['.env', '.env.local', '.env.development', '.env.development.local']
+      .map((file) => join(root, file))
+      .filter(existsSync)
+      .map((file) => parseEnv(readFileSync(file, 'utf8'))),
+    process.env,
+  )
+  const mode = values.VITE_DATA_MODE || 'local'
+  if (mode === 'local') return 'local development mode'
+  if (mode !== 'supabase') return 'invalid VITE_DATA_MODE'
+  const missing = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'].filter(
+    (name) => !values[name]?.trim(),
+  )
+  return missing.length
+    ? 'Supabase configuration missing ' + missing.join(', ')
+    : 'Supabase settings present'
+}
 if (process.argv.includes('--doctor')) {
   console.log('Node:', process.version)
   for (const [i, file] of vite.entries())
-    console.log(file, existsSync(file) ? 'installed' : 'missing', origins[i], availability[i])
+    console.log(file, existsSync(file) ? 'installed' : 'missing', origins[i], occupied[i])
   const name = JSON.parse(readFileSync('package.json', 'utf8')).dependencies[
     '@sirtrux/contracts'
   ].replace('file:', '')
@@ -37,24 +76,17 @@ if (process.argv.includes('--doctor')) {
       ? 'identical'
       : 'missing or mismatched',
   )
-  for (const origin of origins)
-    console.log(
-      origin,
-      'HTTP',
-      await fetch(origin + '/__sirtrux/projects', { signal: AbortSignal.timeout(1500) })
-        .then((r) => r.status)
-        .catch(() => 'offline'),
-    )
   console.log(
     'FreeCAD: run python tools/cad-converter/convert.py doctor to check the configured Python runtime.',
   )
-  console.log('Supabase and local demo settings are defined separately in each app’s environment.')
+  console.log('Portfolio:', environmentStatus('.'))
+  console.log('Studio:', environmentStatus('sirtrux-studio'))
 } else {
   if (vite.some((file) => !existsSync(file)))
     throw new Error('Run npm ci in both application roots first.')
   if (availability.some((status) => status !== 'available'))
     throw new Error(
-      ports.map((p, i) => p + ' ' + availability[i]).join(', ') +
+      ports.map((p, i) => p + ' ' + occupied[i]).join(', ') +
         '. Set the SIRTRUX_PORTFOLIO_PORT and SIRTRUX_STUDIO_PORT variables.',
     )
   const env = {
@@ -93,19 +125,14 @@ if (process.argv.includes('--doctor')) {
       stop(1)
     })
   }
-  async function ready(origin) {
+  async function ready(origin, app) {
     for (let attempt = 0; attempt < 40 && !stopped; attempt++) {
-      if (
-        await fetch(origin + '/__sirtrux/projects', { signal: AbortSignal.timeout(1000) })
-          .then((r) => r.ok)
-          .catch(() => false)
-      )
-        return true
+      if (await identify(origin, app)) return true
       await delay(500)
     }
     return false
   }
-  if ((await Promise.all(origins.map(ready))).every(Boolean))
+  if ((await Promise.all(origins.map((origin, i) => ready(origin, names[i])))).every(Boolean))
     console.log('Portfolio:', origins[0], 'Studio:', origins[1])
   else if (!stopped) {
     console.error('Development health checks failed.')

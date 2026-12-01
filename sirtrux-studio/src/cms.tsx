@@ -392,11 +392,19 @@ export function AssetLibrary({ kind, title = 'Asset Library' }: { kind?: AssetFi
   const { data, error, refresh } = useLoad(library)
   const [type, setType] = useState<AssetField>(kind ?? 'image')
   const [query, setQuery] = useState('')
+  const [filterType, setFilterType] = useState<AssetField | ''>('')
+  const [approval, setApproval] = useState('')
   const [message, setMessage] = useState('')
   const [preview, setPreview] = useState<{ asset: LibraryAsset; url: string }>()
   const [busy, setBusy] = useState(false)
+  const selectedType = kind ?? filterType
   const items =
-    data?.filter((item) => (!kind || isAssetKind(kind, item.path)) && item.path.includes(query)) ?? []
+    data?.filter(
+      (item) =>
+        (!selectedType || isAssetKind(selectedType, item.path)) &&
+        (!approval || item.approved === (approval === 'approved')) &&
+        item.path.toLowerCase().includes(query.trim().toLowerCase()),
+    ) ?? []
   useEffect(
     () => () => {
       if (preview?.url.startsWith('blob:')) URL.revokeObjectURL(preview.url)
@@ -447,13 +455,41 @@ export function AssetLibrary({ kind, title = 'Asset Library' }: { kind?: AssetFi
             }}
           />
         </label>
+        {!kind && (
+          <label>
+            Asset type
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value as AssetField | '')}
+            >
+              <option value="">All types</option>
+              {assetFields.map((field) => (
+                <option key={field}>{field}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          Approval
+          <select value={approval} onChange={(e) => setApproval(e.target.value)}>
+            <option value="">Any status</option>
+            <option value="private">Private staging</option>
+            <option value="approved">Approved</option>
+          </select>
+        </label>
         <label>
           Filter by asset key
           <input value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </section>
       {error && <p role="alert">{error}</p>}
-      {!items.length && <p>No matching staged assets.</p>}
+      {data && (
+        <p role="status">
+          {items.length
+            ? items.length + (items.length === 1 ? ' asset' : ' assets')
+            : 'No matching staged assets.'}
+        </p>
+      )}
       <section className="panel">
         <ul>
           {items.map((asset) => (

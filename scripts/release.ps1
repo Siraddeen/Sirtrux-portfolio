@@ -6,7 +6,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $out = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $root 'release' }
 [IO.Directory]::CreateDirectory($out) | Out-Null
-$archivePath = Join-Path $out 'SIRTRUX_Engineering_Platform_V2.3.0.zip'
+$archivePath = Join-Path $out 'SIRTRUX_Engineering_Platform_V2.4.0.zip'
 $files = @('.env.example','.gitattributes','.gitignore','.prettierrc.json','AGENTS.md','CHANGELOG.md','MASTER_V2.3.md','README.md','index.html','package.json','package-lock.json','netlify.toml','tsconfig.json','vite.config.ts','vitest.config.ts','eslint.config.js','playwright.config.ts','RELEASE_MANIFEST.json')
 $dirs = @('docs','public','scripts','src','supabase','tests','shared/contracts','tools','vendor','sirtrux-studio/src','sirtrux-studio/vendor')
 $sourceExtensions = @('.ts','.tsx','.css','.js','.mjs','.ps1','.py','.md','.json','.sql','.svg','.webp','.pdf','.glb','.tgz')
@@ -61,7 +61,7 @@ $hashStream = [IO.File]::OpenRead($archivePath)
 try {
     $sha = [BitConverter]::ToString($sha256.ComputeHash($hashStream)).Replace("-", "").ToLowerInvariant()
 } finally { $hashStream.Dispose(); $sha256.Dispose() }
-$checksum = Join-Path $out 'SHA256SUMS-V2.3.txt'
+$checksum = Join-Path $out 'SHA256SUMS-V2.4.txt'
 "$sha  $([IO.Path]::GetFileName($archivePath))" | Set-Content -LiteralPath $checksum -Encoding ASCII
 Write-Output "$archivePath ($((Get-Item -LiteralPath $archivePath).Length) bytes)"
 Write-Output "SHA-256 $sha"

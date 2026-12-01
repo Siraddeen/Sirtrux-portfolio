@@ -64,3 +64,7 @@ Run npm run doctor and npm run dev:all to check and start both apps. See [V2.2 c
 ## V2.3.0 workflow
 
 Run `npm ci` and `npm --prefix sirtrux-studio ci` from the repository root, then run `npm run dev:all`. The launcher prints both local URLs. Use Studio to stage and privately inspect manually converted GLB files before publishing. See the [implementation report](docs/V2.3_IMPLEMENTATION_REPORT.md).
+
+## V2.4.0 owner setup
+
+See the [owner workflow](docs/V2.4_OWNER_GUIDE.md), [Google OAuth setup](docs/V2.4_AUTHENTICATION_SETUP.md), and [deployment guide](docs/V2.4_DEPLOYMENT_GUIDE.md).

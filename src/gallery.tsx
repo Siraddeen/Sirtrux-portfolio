@@ -27,7 +27,12 @@ export default function Gallery({ lab = false }: { lab?: boolean }) {
   const query = get('q').trim().toLowerCase()
   const results = collection
     .filter((p) => {
-      if (![p.title, p.summary, p.category, p.software].join(' ').toLowerCase().includes(query))
+      if (
+        ![p.title, p.summary, p.description, p.category, p.software, ...(p.tags ?? [])]
+          .join(' ')
+          .toLowerCase()
+          .includes(query)
+      )
         return false
       if (get('category') && p.category !== get('category')) return false
       if (get('software') && p.software !== get('software')) return false

@@ -1,6 +1,15 @@
 import { createRoot } from 'react-dom/client'
-import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
-import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  BrowserRouter,
+  Link,
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+} from 'react-router-dom'
 import { assetFields, projectSchema, type AssetField, type Project } from '@sirtrux/contracts'
 import { Box, FileText, Layers3, LogOut, UploadCloud } from 'lucide-react'
 import Markdown from 'react-markdown'
@@ -64,62 +73,81 @@ const explain = (error: unknown) =>
       ? String(error.message)
       : 'The operation could not be completed.'
 function App() {
-  const [gate, setGate] = useState<'loading' | 'login' | 'editor' | 'denied' | 'recovery'>(
+  const [gate, setGate] = useState<'loading' | 'login' | 'editor' | 'denied'>(
     local && sessionStorage.getItem('sirtrux-demo') === 'on' ? 'editor' : client ? 'loading' : 'login',
   )
+  const signingOut = useRef(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
   useEffect(() => {
     if (!client) return
+    const backend = client
     let generation = 0
+    let userId: string | undefined
+    let timer: number | undefined
+    const verify = async () => {
+      if (!userId || signingOut.current) return
+      const version = ++generation
+      try {
+        const { data, error } = await backend.rpc('is_portfolio_editor')
+        if (version === generation && !signingOut.current)
+          setGate(!error && data === true ? 'editor' : 'denied')
+      } catch {
+        if (version === generation && !signingOut.current) setGate('denied')
+      }
+    }
     const {
       data: { subscription },
-    } = client.auth.onAuthStateChange((event, session) => {
-      const version = ++generation
-      if (event === 'PASSWORD_RECOVERY') {
-        setGate('recovery')
-        return
-      }
-      if (!session) {
+    } = backend.auth.onAuthStateChange((event, session) => {
+      generation++
+      window.clearTimeout(timer)
+      const nextUserId = event === 'PASSWORD_RECOVERY' ? undefined : session?.user.id
+      if (!nextUserId) {
+        signingOut.current = false
         setGate('login')
-        return
-      }
-      setGate((state) =>
-        state === 'editor' || state === 'denied' || state === 'recovery' ? state : 'loading',
-      )
-      setTimeout(() => {
-        void client!.rpc('is_portfolio_editor').then(({ data, error }) => {
-          if (version === generation)
-            setGate((state) =>
-              state === 'recovery' ? state : !error && data === true ? 'editor' : 'denied',
-            )
-        })
-      }, 0)
+      } else if (userId !== nextUserId) setGate('loading')
+      userId = nextUserId
+      if (userId) timer = window.setTimeout(() => void verify(), 0)
     })
+    const recheck = () => {
+      if (document.visibilityState === 'visible') void verify()
+    }
+    document.addEventListener('visibilitychange', recheck)
+    const interval = window.setInterval(recheck, 60_000)
     return () => {
       generation++
       subscription.unsubscribe()
+      document.removeEventListener('visibilitychange', recheck)
+      window.clearInterval(interval)
+      window.clearTimeout(timer)
     }
   }, [])
-  function logout() {
+  async function logout() {
     if (local) {
       sessionStorage.removeItem('sirtrux-demo')
       setGate('login')
-    } else void client?.auth.signOut()
+    } else if (client) {
+      signingOut.current = true
+      setGate('denied')
+      setSignOutFailed(false)
+      const { error } = await client.auth.signOut({ scope: 'local' })
+      if (error) setSignOutFailed(true)
+    }
   }
   if (gate === 'loading')
     return (
       <main className="login">
-        <p role="status">Checking editor access…</p>
+        <p role="status">Checking owner access…</p>
       </main>
     )
   if (gate === 'denied')
     return (
       <main className="login">
-        <h1>Editor access required</h1>
-        <p>Ask the portfolio owner to provision this account.</p>
+        <h1>Owner access required</h1>
+        <p>This Google account could not be verified as the Studio owner.</p>
         <button onClick={logout}>Sign out</button>
+        {signOutFailed && <p role="alert">Sign-out failed. Try again.</p>}
       </main>
     )
-  if (gate === 'recovery') return <Login recovery />
   if (gate === 'login')
     return local ? (
       <main className="login">
@@ -197,6 +225,7 @@ function App() {
         {local && <p className="mode">Local demonstration</p>}
         <Routes>
           <Route index element={<Dashboard />} />
+          <Route path="auth/callback" element={<Navigate to="/" replace />} />
           <Route path="projects" element={<Dashboard projects />} />
           <Route path="projects/new" element={<Editor key="new" />} />
           <Route path="projects/:id" element={<EditorRoute />} />
@@ -262,84 +291,46 @@ function Brand() {
     </Link>
   )
 }
-function Login({ recovery = false }: { recovery?: boolean }) {
-  const [message, setMessage] = useState('')
+function Login() {
+  const [message, setMessage] = useState(() => {
+    const query = new URLSearchParams(location.search)
+    return location.pathname === '/auth/callback' && (query.has('code') || query.has('error'))
+      ? 'Google sign-in could not be completed. Start a new sign-in to try again.'
+      : ''
+  })
   const [busy, setBusy] = useState(false)
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function signIn() {
     if (!client) return
-    const data = new FormData(event.currentTarget)
-    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value')
     setBusy(true)
     setMessage('')
     try {
-      if (recovery) {
-        const { error } = await client.auth.updateUser({ password: String(data.get('password')) })
-        if (error) throw error
-        await client.auth.signOut()
-        return
-      }
-      if (action === 'reset') {
-        const { error } = await client.auth.resetPasswordForEmail(String(data.get('email')), {
-          redirectTo: location.origin,
-        })
-        if (error) throw error
-        setMessage('If the account is eligible, a recovery message will arrive shortly.')
-      } else {
-        const { error } = await client.auth.signInWithPassword({
-          email: String(data.get('email')),
-          password: String(data.get('password')),
-        })
-        if (error) throw error
-      }
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: new URL('/auth/callback', location.origin).href },
+      })
+      if (error) throw error
     } catch {
-      setMessage('The request could not be completed. Check your account details and try again.')
-    } finally {
+      setMessage('Google sign-in is unavailable. Check your connection and try again.')
       setBusy(false)
     }
   }
   return (
     <main className="login">
       <Brand />
-      <h1>{recovery ? 'Choose a new password' : 'Editor sign in'}</h1>
+      <h1>Owner sign in</h1>
+      <p>SIRTRUX Studio is a restricted engineering workspace.</p>
       {client ? (
-        <form onSubmit={submit}>
-          {!recovery && (
-            <label>
-              Email
-              <input type="email" name="email" required autoComplete="username" />
-            </label>
-          )}
-          <label>
-            Password
-            <input
-              type="password"
-              name="password"
-              required
-              autoComplete={recovery ? 'new-password' : 'current-password'}
-            />
-          </label>
-          <div className="actions">
-            <button className="primary" disabled={busy}>
-              {recovery ? 'Save password' : 'Sign in'}
-            </button>
-            {!recovery && (
-              <button value="reset" formNoValidate disabled={busy}>
-                Reset password
-              </button>
-            )}
-          </div>
-          {message && <p role="status">{message}</p>}
-        </form>
+        <button className="primary" disabled={busy} onClick={() => void signIn()}>
+          {busy ? 'Opening Google…' : 'Continue with Google'}
+        </button>
       ) : (
-        <p>
-          Configure Supabase credentials to enable Studio authentication. Local demonstration is
-          available through Vite.
-        </p>
+        <p role="alert">Studio authentication is unavailable. Check the deployment configuration.</p>
       )}
+      {message && <p role="alert">{message}</p>}
     </main>
   )
 }
+
 function useRecords() {
   const [data, setData] = useState<RecordData[] | null>(null)
   const [error, setError] = useState('')
@@ -360,6 +351,40 @@ function useRecords() {
 }
 function Dashboard({ projects = false, focus }: { projects?: boolean; focus?: 'assembly' | 'motion' }) {
   const { data, error } = useRecords()
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [software, setSoftware] = useState('')
+  const [sort, setSort] = useState('recent')
+  const query = search.trim().toLowerCase()
+  const statusOf = (r: RecordData) => (r.archived ? 'Archived' : r.published ? 'Published' : 'Draft')
+  const softwareOptions = [
+    ...new Set(
+      (data ?? []).flatMap((r) => {
+        const cad = (r.draft ?? r.published)?.software
+        return cad ? [cad] : []
+      }),
+    ),
+  ].sort()
+  const results = (data ?? []).filter((r) => {
+    const project = r.draft ?? r.published
+    if (!project || (focus && !project[focus])) return false
+    return (
+      (!status || status === statusOf(r)) &&
+      (!software || software === project.software) &&
+      [project.title, project.category, project.software, ...(project.tags ?? [])]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    )
+  })
+  if (projects && sort !== 'recent')
+    results.sort((a, b) => {
+      const first = a.draft ?? a.published
+      const second = b.draft ?? b.published
+      return sort === 'title'
+        ? (first?.title ?? '').localeCompare(second?.title ?? '')
+        : (first?.date ?? '').localeCompare(second?.date ?? '')
+    })
   return (
     <>
       <header className="section-head">
@@ -401,20 +426,68 @@ function Dashboard({ projects = false, focus }: { projects?: boolean; focus?: 'a
           )}
           <section className="panel">
             <h2>{projects ? 'All projects' : 'Recent projects'}</h2>
-            {!data.length ? (
-              <p>There are no projects in this Studio yet.</p>
+            {projects && (
+              <div className="actions">
+                <label>
+                  Search projects
+                  <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+                </label>
+                <label>
+                  Project status
+                  <select value={status} onChange={(e) => setStatus(e.target.value)}>
+                    <option value="">Any status</option>
+                    <option>Draft</option>
+                    <option>Published</option>
+                    <option>Archived</option>
+                  </select>
+                </label>
+                <label>
+                  CAD software
+                  <select value={software} onChange={(e) => setSoftware(e.target.value)}>
+                    <option value="">All software</option>
+                    {softwareOptions.map((option) => (
+                      <option key={option}>{option}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sort projects
+                  <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                    <option value="recent">Default order</option>
+                    <option value="title">Title</option>
+                    <option value="oldest">Oldest project date</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('')
+                    setStatus('')
+                    setSoftware('')
+                    setSort('recent')
+                  }}
+                >
+                  Clear filters
+                </button>
+                <p role="status">{results.length} projects</p>
+              </div>
+            )}
+            {!results.length ? (
+              <p>
+                {data.length
+                  ? 'No projects match these filters.'
+                  : 'There are no projects in this Studio yet.'}
+              </p>
             ) : (
               <ul>
-                {data
-                  .filter((r) => !focus || (r.draft ?? r.published)?.[focus])
-                  .map((r) => (
-                    <li key={r.id}>
-                      <Link to={'/projects/' + r.id}>
-                        {(r.draft ?? r.published)?.title ?? 'Untitled project'}
-                      </Link>
-                      <span>{r.archived ? 'Archived' : r.published ? 'Published' : 'Draft'}</span>
-                    </li>
-                  ))}
+                {results.map((r) => (
+                  <li key={r.id}>
+                    <Link to={'/projects/' + r.id}>
+                      {(r.draft ?? r.published)?.title ?? 'Untitled project'}
+                    </Link>
+                    <span>{statusOf(r)}</span>
+                  </li>
+                ))}
               </ul>
             )}
           </section>
@@ -493,12 +566,6 @@ function Editor({ initial }: { initial?: RecordData }) {
     try {
       const path = await stage(field, file)
       update({ assets: { ...project.assets, [field]: path } })
-      const preview = local ? URL.createObjectURL(file) : await previewAsset(path)
-      if (preview)
-        setPreviews((old) => {
-          if (old[field]?.startsWith('blob:')) URL.revokeObjectURL(old[field]!)
-          return { ...old, [field]: preview }
-        })
       setMessage(assetLabels[field] + ' staged.')
     } catch (error) {
       setMessage(explain(error))
@@ -622,7 +689,7 @@ function Editor({ initial }: { initial?: RecordData }) {
               value={video}
               onChange={(e) => {
                 setVideo(e.target.value)
-                setDirty(true)
+                update({})
               }}
             />
           </label>
@@ -632,7 +699,7 @@ function Editor({ initial }: { initial?: RecordData }) {
               value={videoTitle}
               onChange={(e) => {
                 setVideoTitle(e.target.value)
-                setDirty(true)
+                update({})
               }}
             />
           </label>

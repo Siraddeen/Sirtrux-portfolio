@@ -3,12 +3,27 @@ import { assetMime, isAssetKind, type AssetField, type Project } from '@sirtrux/
 import { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
 
 const mode = import.meta.env.VITE_DATA_MODE ?? 'local'
-const url = import.meta.env.VITE_SUPABASE_URL
+function backendUrl(value: string | undefined) {
+  if (!value) return null
+  try {
+    const url = new URL(value)
+    if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return null
+    if (url.protocol === 'https:') return url.origin
+    return import.meta.env.DEV &&
+      url.protocol === 'http:' &&
+      ['localhost', '127.0.0.1'].includes(url.hostname)
+      ? url.origin
+      : null
+  } catch {
+    return null
+  }
+}
+const url = backendUrl(import.meta.env.VITE_SUPABASE_URL)
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const local = import.meta.env.DEV && mode === 'local'
 export const client =
-  mode === 'supabase' && /^https?:\/\//.test(url ?? '') && /^sb_publishable_/.test(key ?? '')
-    ? createClient(url, key)
+  mode === 'supabase' && url && /^sb_publishable_/.test(key ?? '')
+    ? createClient(url, key, { auth: { flowType: 'pkce' } })
     : null
 const headers = { 'x-sirtrux-demo': 'studio-loopback' }
 export type RecordData = {
