@@ -2,6 +2,17 @@ begin;
 insert into auth.users values ('00000000-0000-0000-0000-000000000001'),('00000000-0000-0000-0000-000000000002');
 insert into public.portfolio_editors values ('00000000-0000-0000-0000-000000000001');
 insert into storage.objects(bucket_id,name) values ('portfolio-visualizations','00000000-0000-4000-8000-000000000003.glb');
+set local role anon;
+do $$
+begin
+  begin
+    insert into storage.objects(bucket_id,name)
+      values ('portfolio-visualizations','00000000-0000-4000-8000-000000000006.glb');
+    raise exception 'Anonymous visualization upload accepted';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
 do $$
@@ -10,7 +21,17 @@ begin
   raise exception 'Non-editor could list drafts';
 exception when insufficient_privilege then null;
 end $$;
+do $$
+begin
+  begin
+    insert into storage.objects(bucket_id,name)
+      values ('portfolio-visualizations','00000000-0000-4000-8000-000000000007.glb');
+    raise exception 'Non-owner visualization upload accepted';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+insert into storage.objects(bucket_id,name) values ('portfolio-visualizations','00000000-0000-4000-8000-000000000008.glb');
 do $$
 declare
   target_id uuid;

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
-import { assetMime, isAssetKind, type AssetField, type Project } from '@sirtrux/contracts'
-import { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
+import type { AssetField, Project } from '@sirtrux/contracts'
+import { prepareUpload } from './upload'
 
 const mode = import.meta.env.VITE_DATA_MODE ?? 'local'
 function backendUrl(value: string | undefined) {
@@ -68,22 +68,38 @@ export async function mutate(
   return data
 }
 export async function stage(field: AssetField, file: File) {
-  const suffix = file.name.split('.').at(-1)?.toLowerCase() ?? ''
+  const { bytes, contentType, suffix } = await prepareUpload(field, file)
   const path = crypto.randomUUID() + '.' + suffix
-  if (!isAssetKind(field, path)) throw new Error('Unsupported format for ' + field + '.')
-  if (!file.size || file.size > maxModelBytes) throw new Error('Select a non-empty file up to 40 MB.')
-  if (field === 'model') validateModel(await file.arrayBuffer(), file.name)
-  if (field === 'pdf' && (await file.slice(0, 5).text()) !== '%PDF-') throw new Error('Expected a PDF.')
-  if (field === 'image') {
-    const image = await createImageBitmap(file)
-    image.close()
-  }
-  if (local) await json(await fetch('/__sirtrux/asset/' + path, { method: 'PUT', headers, body: file }))
-  else {
-    const { error } = await client!.storage
+  if (local) {
+    await json(
+      await fetch('/__sirtrux/asset/' + path, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': contentType },
+        body: bytes,
+      }),
+    )
+  } else {
+    if (!client) throw new Error('Studio storage is unavailable. Check the deployment configuration.')
+    // ArrayBuffer takes the SDK's raw-body route, which applies contentType to the request.
+    const { error } = await client.storage
       .from('portfolio-visualizations')
-      .upload(path, file, { contentType: assetMime[suffix], upsert: false })
-    if (error) throw error
+      .upload(path, bytes, { contentType, upsert: false })
+      .catch((cause: unknown) => {
+        throw new Error('Storage upload failed. Check your connection and try again.', { cause })
+      })
+    if (error) {
+      const status = 'statusCode' in error ? String(error.statusCode) : ''
+      const denied =
+        status === '401' ||
+        status === '403' ||
+        /row.level security|unauthorized|forbidden|invalid jwt/i.test(error.message)
+      throw new Error(
+        denied
+          ? 'Upload authorization failed. Sign in again with the Studio owner account.'
+          : 'Storage upload failed. ' + error.message,
+        { cause: error },
+      )
+    }
   }
   return path
 }
