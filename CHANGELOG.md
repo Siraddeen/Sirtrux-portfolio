@@ -57,3 +57,8 @@
 
 - Add owner-only permanent project and CMS deletion, with a separate withdrawal step.
 - Add individual and bulk cleanup for unused uploads, with authoritative reference checks, Storage API retries, and managed usage metadata.
+
+## V2.4.4
+
+- Preserve embedded GLB and glTF clips and add Workbench playback, timeline scrubbing, speed and looping.
+- Coordinate native animation with engineering motion, explosion and the shared comparison scene.

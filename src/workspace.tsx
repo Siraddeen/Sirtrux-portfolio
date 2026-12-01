@@ -7,6 +7,7 @@ import { createStore } from 'zustand/vanilla'
 import { hasModel, type Project } from './data'
 import { disposeModel, makeFixture } from './geometry'
 import { fetchModel, maxModelBytes, parseModel } from './import-model'
+import { NativeAnimation, clipLabel } from './native-animation'
 import { useProjects } from './repository'
 import { LoadState, NotFound } from './shell'
 import Viewer, {
@@ -14,6 +15,7 @@ import Viewer, {
   defaults,
   type Entry,
   type Model,
+  type NativeSettings,
   type Mode,
   type Settings,
   type Vec,
@@ -76,6 +78,12 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
   const request = useRef(0)
   const mounted = useRef(false)
   const [readout, setReadout] = useState(initial.angle)
+  const [nativeTime, setNativeTime] = useState(0)
+  const fixture = project?.fixture
+  const modelUrl = useRef(project?.model)
+  modelUrl.current = project?.model
+  const modelKey = project?.model ? (project.assets?.model ?? project.model) : ''
+  const manualMotion = JSON.stringify(project?.mechanism ?? null)
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -86,19 +94,34 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
   useEffect(() => {
     const controller = new AbortController()
     let item: Model | null = null
-    if (project?.fixture) {
-      item = makeFixture(project.fixture)
+    setBase(null)
+    if (fixture) {
+      item = makeFixture(fixture)
       setBase(item)
-    } else if (project?.model) {
+    } else if (modelUrl.current) {
       setLoading('Downloading approved model…')
-      fetchModel(project.model, controller.signal)
-        .then((root) => {
+      fetchModel(modelUrl.current, controller.signal)
+        .then(({ root, clips }) => {
           if (controller.signal.aborted) {
             disposeModel(root)
             return
           }
           item = { root }
-          if (project.mechanism) item.pose = importedPose(root, project.mechanism)
+          if (
+            clips.some(
+              (clip) => Number.isFinite(clip.duration) && clip.duration > 0 && clip.tracks.length,
+            )
+          )
+            item.native = new NativeAnimation(root, clips)
+          const mechanism = JSON.parse(manualMotion) as Project['mechanism']
+          if (mechanism) {
+            try {
+              item.pose = importedPose(root, mechanism)
+            } catch (error) {
+              if (!item.native?.clips.length) throw error
+              setError('Manual engineering motion is unavailable for this model.')
+            }
+          }
           setBase(item)
         })
         .catch((reason) => {
@@ -110,11 +133,13 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
     }
     return () => {
       controller.abort()
+      item?.native?.dispose()
       if (item) disposeModel(item.root)
     }
-  }, [project])
+  }, [fixture, modelKey, manualMotion])
   useEffect(
     () => () => {
+      imported?.model.native?.dispose()
       if (imported) disposeModel(imported.model.root)
     },
     [imported],
@@ -129,12 +154,18 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
     setLoading('Validating and parsing ' + file.name + '…')
     try {
       if (file.size > maxModelBytes) throw new Error('The file exceeds 40 MB.')
-      const root = await parseModel(await file.arrayBuffer(), file.name)
+      const { root, clips } = await parseModel(await file.arrayBuffer(), file.name)
       if (!mounted.current || version !== request.current) {
         disposeModel(root)
         return
       }
-      setImported({ model: { root }, name: file.name })
+      const native = clips.some(
+        (clip) => Number.isFinite(clip.duration) && clip.duration > 0 && clip.tracks.length,
+      )
+        ? new NativeAnimation(root, clips)
+        : undefined
+      setImported({ model: { root, native }, name: file.name })
+      setNativeTime(0)
       set(initial, true)
       setCollapsed([])
     } catch (reason) {
@@ -165,10 +196,18 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
       setError('Fullscreen is unavailable in this browser.')
     }
   }
-  const motion = Boolean(active?.pose)
+  const native = active?.native
+  const nativeSelected = !!native?.clips.length && settings.native.mode === 'native'
+  const clip = native?.clips[settings.native.clip]
+  const motion = Boolean(active?.pose && !nativeSelected)
+  function updateNative(patch: Partial<NativeSettings>, assemble = false) {
+    set((state) => ({ native: { ...state.native, ...patch }, ...(assemble ? { explode: 0 } : {}) }))
+    if (patch.seek) setNativeTime(patch.seek.time)
+  }
   const playback = () => set({ playing: !settings.playing, angle: readout })
   const reset = () => {
-    set({ ...initial, fit: settings.fit + 1 }, true)
+    set({ ...initial, native: { ...initial.native, seek: { time: 0 } }, fit: settings.fit + 1 }, true)
+    setNativeTime(0)
     setReadout(initial.angle)
     setCollapsed([])
   }
@@ -419,6 +458,10 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                     onSelect={(selected) => set({ selected })}
                     onMeasure={measure}
                     onAngle={setReadout}
+                    onNativeProgress={(time, ended) => {
+                      setNativeTime(Math.round(time * 100) / 100)
+                      if (ended) updateNative({ playing: false })
+                    }}
                   />
                 </Boundary>
                 {effectiveLayout !== 1 && (
@@ -541,10 +584,120 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                   min="0"
                   max="100"
                   value={settings.explode}
-                  onChange={(e) => set({ explode: Number(e.target.value) })}
+                  onChange={(e) => {
+                    const explode = Number(e.target.value)
+                    set({ explode })
+                    if (nativeSelected && explode) updateNative({ playing: false, seek: { time: 0 } })
+                  }}
                 />
                 <output>{settings.explode}%</output>
               </label>
+              {native && active.pose && (
+                <label>
+                  Motion source
+                  <select
+                    value={settings.native.mode}
+                    onChange={(e) => {
+                      set({ playing: false })
+                      updateNative(
+                        {
+                          mode: e.target.value === 'manual' ? 'manual' : 'native',
+                          playing: false,
+                          seek: { time: 0 },
+                        },
+                        true,
+                      )
+                    }}
+                  >
+                    <option value="native">Embedded animation</option>
+                    <option value="manual">Engineering motion</option>
+                  </select>
+                </label>
+              )}
+              {nativeSelected && native && clip && (
+                <>
+                  <button
+                    onClick={() =>
+                      updateNative(
+                        {
+                          playing: !settings.native.playing,
+                          ...(!settings.native.playing &&
+                          (settings.explode ||
+                            (!settings.native.loop && (native?.time ?? 0) >= clip.duration))
+                            ? { seek: { time: 0 } }
+                            : {}),
+                        },
+                        true,
+                      )
+                    }
+                  >
+                    {settings.native.playing ? 'Pause animation' : 'Play animation'}
+                  </button>
+                  <button onClick={() => updateNative({ playing: false, seek: { time: 0 } }, true)}>
+                    Reset animation
+                  </button>
+                  {native.clips.length > 1 ? (
+                    <label>
+                      Animation clip
+                      <select
+                        value={settings.native.clip}
+                        onChange={(e) =>
+                          updateNative(
+                            { clip: Number(e.target.value), playing: false, seek: { time: 0 } },
+                            true,
+                          )
+                        }
+                      >
+                        {native.clips.map((item, index) => (
+                          <option key={item.uuid} value={index}>
+                            {clipLabel(item, index)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <span>{clipLabel(clip, 0)}</span>
+                  )}
+                  <label>
+                    Timeline
+                    <input
+                      aria-label="Animation timeline"
+                      type="range"
+                      min="0"
+                      max={clip.duration}
+                      step="any"
+                      value={Math.min(nativeTime, clip.duration)}
+                      onChange={(e) =>
+                        updateNative({ playing: false, seek: { time: Number(e.target.value) } }, true)
+                      }
+                    />
+                    <output aria-label="Animation time">
+                      {nativeTime.toFixed(2)} / {clip.duration.toFixed(2)} s
+                    </output>
+                  </label>
+                  <label>
+                    Playback speed
+                    <select
+                      value={settings.native.speed}
+                      onChange={(e) => updateNative({ speed: Number(e.target.value) })}
+                    >
+                      {[0.25, 0.5, 1, 1.5, 2].map((speed) => (
+                        <option key={speed} value={speed}>
+                          {speed}×
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={settings.native.loop}
+                      onChange={(e) => updateNative({ loop: e.target.checked })}
+                    />{' '}
+                    Loop animation
+                  </label>
+                </>
+              )}
               {motion && (
                 <>
                   <button onClick={playback}>

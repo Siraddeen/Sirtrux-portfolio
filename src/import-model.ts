@@ -1,10 +1,13 @@
-import { LoadingManager, type Group } from 'three'
+import { LoadingManager, type AnimationClip, type Group } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { disposeModel } from './geometry'
 
 import { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
 export { maxModelBytes, validateModel } from '@sirtrux/contracts/model'
-export async function parseModel(bytes: ArrayBuffer, name: string): Promise<Group> {
+export async function parseModel(
+  bytes: ArrayBuffer,
+  name: string,
+): Promise<{ root: Group; clips: AnimationClip[] }> {
   validateModel(bytes, name)
   const manager = new LoadingManager()
   manager.setURLModifier((url) => {
@@ -13,6 +16,7 @@ export async function parseModel(bytes: ArrayBuffer, name: string): Promise<Grou
   })
   const result = await new GLTFLoader(manager).parseAsync(bytes, '')
   result.scene.name ||= 'Imported assembly'
+  // GLTFLoader creates this scene container above all animated glTF nodes.
   result.scene.scale.multiplyScalar(1000)
   let meshes = 0
   result.scene.traverse((node) => {
@@ -24,7 +28,10 @@ export async function parseModel(bytes: ArrayBuffer, name: string): Promise<Grou
     disposeModel(result.scene)
     throw new Error('The file contains no visible mesh geometry.')
   }
-  return result.scene
+  result.animations.forEach((clip, index) => {
+    if (!result.parser.json.animations?.[index]?.name) clip.name = ''
+  })
+  return { root: result.scene, clips: result.animations }
 }
 export async function fetchModel(url: string, signal: AbortSignal) {
   const response = await fetch(url, { signal, credentials: 'omit' })

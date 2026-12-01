@@ -6,6 +6,7 @@ import type { OrbitControls as Controls } from 'three-stdlib'
 import { ViewportLayoutRenderer, type ViewportLayout } from './viewport-layout'
 import StudioLighting from './studio-lighting'
 import { advanceAngle } from './engineering'
+import type { NativeAnimation } from './native-animation'
 
 const views = {
   iso: [1, 0.75, 1.55],
@@ -28,8 +29,18 @@ export interface Entry {
 export interface Model {
   root: T.Group
   pose?: (angle: number, secondary: number) => void
+  native?: NativeAnimation
+}
+export interface NativeSettings {
+  mode: 'native' | 'manual'
+  clip: number
+  seek: { time: number }
+  playing: boolean
+  speed: number
+  loop: boolean
 }
 export interface Settings {
+  native: NativeSettings
   view: View
   fit: number
   ortho: boolean
@@ -52,6 +63,7 @@ export interface Settings {
   knuckle: boolean
 }
 export const defaults: Settings = {
+  native: { mode: 'native', clip: 0, seek: { time: 0 }, playing: false, speed: 1, loop: true },
   view: 'iso',
   fit: 0,
   ortho: false,
@@ -141,6 +153,7 @@ function Scene({
   onSelect,
   onMeasure,
   onAngle,
+  onNativeProgress,
 }: {
   model: Model
   entries: Entry[]
@@ -153,15 +166,21 @@ function Scene({
   onSelect?: (id: string) => void
   onMeasure?: (point: Vec) => void
   onAngle?: (angle: number) => void
+  onNativeProgress?: (time: number, ended: boolean) => void
 }) {
-  const { root, pose } = model
+  const { root, native } = model
+  const nativeSelected = native && settings.native.mode === 'native'
+  const pose = nativeSelected ? undefined : model.pose
+  const nativeActive = nativeSelected && !settings.explode ? native : undefined
+  const nativeFrame = useRef(0)
+  const nativeWasPlaying = useRef(false)
   const invalidate = useThree((state) => state.invalidate)
   const hover = useRef('')
   const wasPlaying = useRef(false)
   useLayoutEffect(() => {
     invalidate()
   }, [invalidate, settings, root, materialPreset, componentPresets])
-  const box = useMemo(() => new T.Box3().setFromObject(root), [root])
+  const box = useMemo(() => native?.bounds ?? new T.Box3().setFromObject(root), [root, native])
   const center = useMemo(() => box.getCenter(new T.Vector3()), [box])
   const span = useMemo(() => Math.max(15, box.getSize(new T.Vector3()).length()), [box])
   const comparisonBounds = useMemo(
@@ -173,27 +192,29 @@ function Scene({
     () =>
       entries.map((entry) => ({
         ...entry,
-        base: entry.node.position.clone(),
-        rotation: entry.node.quaternion.clone(),
+        base: native?.rest.get(entry.node)?.position ?? entry.node.position.clone(),
+        rotation: native?.rest.get(entry.node)?.rotation ?? entry.node.quaternion.clone(),
         direction: entry.node.userData.explode
           ? new T.Vector3().fromArray(entry.node.userData.explode as number[])
-          : entry.node.position
+          : (native?.rest.get(entry.node)?.position ?? entry.node.position)
               .clone()
               .sub(entry.node.parent === root ? root.worldToLocal(center.clone()) : new T.Vector3())
               .normalize()
               .multiplyScalar(span * 0.18),
       })),
-    [entries, root, center, span],
+    [entries, root, center, span, native],
   )
   useLayoutEffect(
     () => () => {
       for (const entry of transform) {
-        entry.node.position.copy(entry.base)
-        entry.node.quaternion.copy(entry.rotation)
+        if (!native) {
+          entry.node.position.copy(entry.base)
+          entry.node.quaternion.copy(entry.rotation)
+        }
         entry.node.visible = true
       }
     },
-    [transform],
+    [transform, native],
   )
   const nodeIds = useMemo(() => new Map(entries.map(({ id, node }) => [node, id])), [entries])
   const angle = useRef(settings.angle)
@@ -233,6 +254,26 @@ function Scene({
     }
   }, [entries, materialState])
   useFrame((_, delta) => {
+    if (nativeActive) {
+      const { clip, seek, playing, speed, loop } = settings.native
+      const ended = nativeActive.frame(
+        clip,
+        seek,
+        playing && nativeWasPlaying.current ? delta : 0,
+        speed,
+        loop,
+      )
+      nativeWasPlaying.current = playing
+      if (playing && !ended) invalidate()
+      nativeFrame.current += delta
+      if (!playing || ended || nativeFrame.current >= 0.08) {
+        onNativeProgress?.(nativeActive.time, ended && playing)
+        nativeFrame.current = 0
+      }
+    } else {
+      native?.leave()
+      nativeWasPlaying.current = false
+    }
     if (settings.playing && pose) {
       invalidate()
       if (!wasPlaying.current) delta = 0
@@ -259,8 +300,10 @@ function Scene({
       plane.constant = -center.dot(plane.normal) - ((settings.cut / 100) * span) / 2
       if (settings.invert) plane.negate()
     }
-    for (const entry of transform) entry.node.position.copy(entry.base)
-    pose?.(angle.current, settings.secondary)
+    if (!nativeActive) {
+      for (const entry of transform) entry.node.position.copy(entry.base)
+      pose?.(angle.current, settings.secondary)
+    }
     for (const entry of transform) {
       const { id, node, direction } = entry
       if (entry.depth > 0 && settings.explode && (!pose || entry.depth === 1)) {
@@ -405,6 +448,7 @@ export default function Viewer({
   onSelect,
   onMeasure,
   onAngle,
+  onNativeProgress,
   preview = false,
   layout = 1,
   materialPreset,
@@ -422,6 +466,7 @@ export default function Viewer({
   onSelect?: (id: string) => void
   onMeasure?: (point: Vec) => void
   onAngle?: (angle: number) => void
+  onNativeProgress?: (time: number, ended: boolean) => void
 }) {
   const currentLayout = useRef(layout)
   currentLayout.current = layout
@@ -475,6 +520,7 @@ export default function Viewer({
         onSelect={onSelect}
         onMeasure={onMeasure}
         onAngle={onAngle}
+        onNativeProgress={onNativeProgress}
       />
     </Canvas>
   )
