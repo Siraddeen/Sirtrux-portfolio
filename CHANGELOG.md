@@ -25,3 +25,7 @@
 ## V2.2.0 development build
 
 - Added dual-app startup, local STEP converter scaffolding, Studio package import and viewer material presets.
+
+## V2.2.1
+
+- Redesigned Portfolio, the engineering workspace and Studio. Added one-canvas comparison views, session finishes, and in-editor GLB inspection.

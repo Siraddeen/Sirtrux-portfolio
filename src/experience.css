@@ -1,0 +1,331 @@
+/* Portfolio presentation and workstation */
+:root:not([data-theme='light']) {
+  --bg: #090e14;
+  --surface: #101923;
+  --raised: #192633;
+  --line: #2d4050;
+  --text: #f1f5f8;
+  --muted: #a8b8c6;
+  --cyan: #91d9ff;
+  --ink: #08131c;
+}
+.wrap {
+  width: min(1400px, calc(100% - 96px));
+}
+.mast {
+  background: var(--bg);
+}
+.mast-inner {
+  min-height: 76px;
+}
+.brand > span {
+  border-radius: 0;
+  border-color: var(--cyan);
+  background: transparent;
+}
+.nav a {
+  font-size: 0.83rem;
+  font-weight: 590;
+}
+.nav a.active {
+  box-shadow: 0 2px 0 var(--cyan);
+  padding-block: 10px;
+}
+.button,
+.icon {
+  border-radius: 2px;
+}
+.hero {
+  background-size: 68px 68px;
+}
+.hero-grid {
+  min-height: 610px;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.35fr);
+  gap: 32px;
+  padding-block: 45px;
+}
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  padding-block: 12px;
+}
+.hero-copy h1 {
+  font-size: clamp(3.05rem, 6.8vw, 7rem);
+  font-weight: 690;
+  letter-spacing: -0.083em;
+  line-height: 0.92;
+  margin-bottom: 26px;
+}
+.hero-copy h1 em {
+  display: inline-block;
+}
+.hero-break {
+  display: none;
+}
+.hero-copy .lead {
+  max-width: 43ch;
+}
+.hero .actions {
+  margin-top: 28px;
+}
+.hero-figure {
+  border: 0;
+  border-radius: 0;
+  background: #101b29;
+  outline: 1px solid #354a5b;
+  position: relative;
+}
+.hero-model {
+  aspect-ratio: 1.33;
+}
+.hero-model img {
+  object-fit: cover;
+  object-position: 52% 50%;
+  transform: scale(1.02);
+}
+.hero-model:hover img {
+  transform: scale(1.05);
+}
+.figure-top,
+.hero-figure figcaption {
+  padding: 13px 16px;
+  letter-spacing: 0.08em;
+}
+.hero-figure figcaption span {
+  font-weight: 600;
+}
+.hero-figure > img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.cap-strip {
+  background: var(--surface);
+}
+.cap-inner {
+  padding-block: 20px;
+  gap: 14px;
+}
+.section-head h2,
+.page-title h1 {
+  letter-spacing: -0.065em;
+}
+.section-head .eyebrow {
+  margin-bottom: 9px;
+}
+#featured {
+  padding-block: 68px;
+}
+.cards {
+  gap: 18px;
+}
+.project-card {
+  border-radius: 0;
+}
+.card-art {
+  aspect-ratio: 1.65;
+}
+.card-content {
+  padding: 19px;
+}
+.card-content h3 {
+  font-size: 1.42rem;
+}
+.art-label {
+  border-radius: 1px;
+}
+.feature-band {
+  padding-block: 68px;
+}
+.feature-band img,
+.project-heading img {
+  border-radius: 0;
+}
+.page-title {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 27px;
+  margin-bottom: 24px;
+}
+.project-heading {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.2fr);
+  gap: 42px;
+}
+.project-heading h1 {
+  font-size: clamp(2.5rem, 5vw, 5rem);
+}
+.process article,
+.benchmark,
+.specs div {
+  border-radius: 0;
+}
+.process article {
+  padding: 22px;
+  border-top: 2px solid var(--cyan);
+}
+.work-page {
+  width: min(1720px, calc(100% - 48px));
+  padding-top: 18px;
+}
+.work-page .crumb {
+  margin-bottom: 9px;
+}
+.work-page .section-head {
+  margin-bottom: 8px;
+  align-items: center;
+}
+.work-page h1 {
+  font-size: clamp(1.35rem, 2.8vw, 2.55rem);
+  margin: 0;
+}
+.work-page .section-head .eyebrow {
+  font-size: 0.7rem;
+  margin-bottom: 4px;
+}
+.workbench {
+  border-radius: 0;
+}
+.toolbar {
+  background: var(--raised);
+  padding: 8px 10px;
+}
+.toolbar button,
+.toolbar select {
+  border-radius: 2px;
+  font-size: 0.8rem;
+}
+.work-grid.with-tree.with-props {
+  grid-template-columns: 235px minmax(0, 1fr) 230px;
+}
+.panel {
+  background: var(--surface);
+}
+.work-grid .panel {
+  padding: 0 12px 12px;
+  max-height: 660px;
+}
+.work-grid .panel > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding-block: 13px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.work-grid .viewport,
+.work-grid .viewport > div:first-child {
+  min-height: clamp(455px, 65vh, 670px);
+}
+.viewport-tag {
+  border-radius: 2px;
+}
+.work-controls {
+  padding: 10px;
+  background: var(--raised);
+}
+.tree-select {
+  font-size: 0.84rem;
+}
+.tree-select[aria-pressed='true'] {
+  box-shadow: inset 2px 0 var(--cyan);
+  padding-left: 6px;
+}
+.workbench:fullscreen .work-grid .viewport {
+  min-height: 0;
+}
+body:has(.work-page.immersive) .mast,
+body:has(.work-page.immersive) footer {
+  display: none;
+}
+.work-page.immersive {
+  width: calc(100% - 20px);
+  padding: 8px 0;
+}
+.work-page.immersive .work-grid .viewport,
+.work-page.immersive .work-grid .viewport > div:first-child {
+  min-height: 72vh;
+}
+@media (max-width: 1000px) {
+  .wrap {
+    width: calc(100% - 44px);
+  }
+  .hero-grid {
+    min-height: 510px;
+    gap: 22px;
+  }
+  .work-grid.with-tree.with-props {
+    grid-template-columns: 180px minmax(0, 1fr) 180px;
+  }
+}
+@media (max-width: 790px) {
+  .mast-inner {
+    min-height: 60px;
+  }
+  .hero-grid,
+  .project-heading {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .hero-grid {
+    padding-block: 32px;
+  }
+  .hero-copy h1 {
+    font-size: clamp(3rem, 10vw, 5rem);
+    max-width: 13ch;
+  }
+  .hero-model {
+    aspect-ratio: 1.6;
+  }
+  .work-grid.with-tree.with-props {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work-grid .panel {
+    max-height: 250px;
+  }
+  .work-grid .viewport,
+  .work-grid .viewport > div:first-child {
+    min-height: 360px;
+  }
+}
+@media (max-width: 510px) {
+  .wrap {
+    width: calc(100% - 30px);
+  }
+  #featured,
+  .feature-band {
+    padding-block: 36px;
+  }
+  .work-page .section-head {
+    align-items: start;
+  }
+  .viewport-tag {
+    padding: 5px;
+    font-size: 0.65rem;
+  }
+}
+
+.view-comparisons {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  pointer-events: none;
+}
+.viewport-layout-4 .view-comparisons {
+  grid-template-rows: 1fr 1fr;
+}
+.view-comparisons > div:not(.primary-tile) {
+  border-left: 1px solid #456177;
+  border-bottom: 1px solid #456177;
+  pointer-events: auto;
+}
+.view-comparisons span {
+  display: inline-block;
+  padding: 6px 9px;
+  background: #101924;
+  color: #e8f4ff;
+  font: 12px/1.4 var(--mono);
+}
+.viewport-layout-4 .view-comparisons > div:nth-child(3) {
+  border-top: 1px solid #456177;
+}

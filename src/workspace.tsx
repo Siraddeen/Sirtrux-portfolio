@@ -20,6 +20,7 @@ import Viewer, {
   type View,
 } from './viewer'
 import { importedPose } from './imported-motion'
+import { labels, type ViewportLayout } from './viewport-layout'
 import { Boundary } from './main'
 
 const scales = { mm: 1, cm: 0.1, m: 0.001, in: 1 / 25.4 } as const
@@ -45,6 +46,18 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
     () => ({ ...defaults, angle: isFixtureKnuckle ? 22 : defaults.angle, knuckle: isFixtureKnuckle }),
     [isFixtureKnuckle],
   )
+  const [immersive, setImmersive] = useState(false)
+  const [layout, setLayout] = useState<ViewportLayout>(1)
+  const [compact, setCompact] = useState(() => matchMedia('(max-width: 790px)').matches)
+  const [material, setMaterial] = useState('')
+  const [componentPresets, setComponentPresets] = useState<Record<string, string>>({})
+  const effectiveLayout = compact ? 1 : layout
+  useEffect(() => {
+    const media = matchMedia('(max-width: 790px)')
+    const update = () => setCompact(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
   const [unit, setUnit] = useState<Unit>('mm')
   const [store] = useState(() => createStore<Settings>(() => initial))
   const settings = useStore(store)
@@ -160,7 +173,7 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
     setCollapsed([])
   }
   return (
-    <section className="wrap work-page">
+    <section className={'wrap work-page' + (immersive ? ' immersive' : '')}>
       <div className="crumb">
         <Link to={lab ? '/lab' : '/projects'}>{lab ? 'Engineering Lab' : 'Projects'}</Link>
         {project && (
@@ -277,6 +290,37 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
               <button onClick={reset}>
                 <RotateCcw size={15} /> Reset
               </button>
+              <label className="viewport-picker">
+                Viewports{' '}
+                <select
+                  value={effectiveLayout}
+                  disabled={compact}
+                  onChange={(e) => setLayout(Number(e.target.value) as ViewportLayout)}
+                >
+                  <option value={1}>Single view</option>
+                  <option value={2}>Two views</option>
+                  <option value={4}>Four views</option>
+                </select>
+              </label>
+              <label>
+                Finish{' '}
+                <select value={material} onChange={(e) => setMaterial(e.target.value)}>
+                  <option value="">Project default</option>
+                  {[
+                    'Original',
+                    'Machined steel',
+                    'Satin aluminum',
+                    'Graphite',
+                    'Brass',
+                    'Technical clay',
+                  ].map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              <button aria-pressed={immersive} onClick={() => setImmersive(!immersive)}>
+                {immersive ? 'Exit immersive' : 'Immersive'}
+              </button>
               <button className="icon" aria-label="Toggle fullscreen" onClick={fullscreen}>
                 <Maximize size={17} />
               </button>
@@ -344,7 +388,7 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                   </div>
                 </aside>
               )}
-              <div className="viewport">
+              <div className={'viewport viewport-layout-' + effectiveLayout}>
                 <Boundary
                   key={imported?.name ?? project?.slug ?? 'local'}
                   fallback={
@@ -354,8 +398,11 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                   }
                 >
                   <Viewer
+                    layout={effectiveLayout}
+                    componentPresets={componentPresets}
                     materialPreset={
-                      imported ? undefined : project?.specifications?.['Workspace material']
+                      material ||
+                      (imported ? undefined : project?.specifications?.['Workspace material'])
                     }
                     preview={new URLSearchParams(location.search).get('render') === 'fixture'}
                     model={active}
@@ -366,6 +413,16 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                     onAngle={setReadout}
                   />
                 </Boundary>
+                {effectiveLayout !== 1 && (
+                  <div className="view-comparisons" aria-label="Orthographic comparison views">
+                    <div className="primary-tile" />
+                    {labels[effectiveLayout].map((label) => (
+                      <div key={label}>
+                        <span>{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="viewport-tag">
                   <span className="live-dot" />
                   {settings.mode.toUpperCase()} · mm
@@ -374,6 +431,29 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
               {panels.properties && (
                 <aside className="props panel">
                   <h2>Properties</h2>
+                  {settings.selected && (
+                    <label>
+                      Component finish{' '}
+                      <select
+                        value={componentPresets[settings.selected] ?? ''}
+                        onChange={(e) =>
+                          setComponentPresets((old) => ({ ...old, [settings.selected]: e.target.value }))
+                        }
+                      >
+                        <option value="">Follow model</option>
+                        {[
+                          'Original',
+                          'Machined steel',
+                          'Satin aluminum',
+                          'Graphite',
+                          'Brass',
+                          'Technical clay',
+                        ].map((value) => (
+                          <option key={value}>{value}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   {activeObject ? (
                     <Properties entry={activeObject} unit={unit} />
                   ) : (

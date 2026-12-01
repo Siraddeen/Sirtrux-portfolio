@@ -24,6 +24,7 @@ test('Studio verifies and stages a development conversion package', async ({ pag
     'http://127.0.0.1:' + (process.env.SIRTRUX_TEST_STUDIO_PORT ?? 58174) + '/projects/new',
   )
   await page.getByRole('button', { name: 'Open local Studio' }).click()
+  await page.getByText('Legacy conversion tools and appearance').click()
   const files = page.getByLabel('Conversion files')
   const setPackage = (modelSha256: string) =>
     files.setInputFiles([

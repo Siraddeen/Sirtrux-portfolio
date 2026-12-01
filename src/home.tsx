@@ -48,8 +48,7 @@ export default function Home() {
               <h1>{site.heroTitle}</h1>
             ) : (
               <h1>
-                Engineering beyond
-                <br className="hero-break" /> conventional <em>design.</em>
+                Engineering beyond <em>conventional design.</em>
               </h1>
             )}
             <p className="lead">
@@ -65,7 +64,7 @@ export default function Home() {
                 Explore Engineering Projects
               </Link>
               <Link className="button" to="/sirtrux">
-                Discover SIRTRUX
+                Explore Technology
               </Link>
             </div>
           </motion.div>
@@ -77,9 +76,9 @@ export default function Home() {
             <figure className="hero-figure">
               <div className="figure-top">
                 <span>
-                  <span className="live-dot" /> MODEL PREVIEW
+                  <span className="live-dot" /> MECHANISM STUDY
                 </span>
-                <span>ISOMETRIC</span>
+                <span>ISOMETRIC · 3D</span>
               </div>
               <Link className="hero-model" to="/workspace/slider-crank">
                 <img

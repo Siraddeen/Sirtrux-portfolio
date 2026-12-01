@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState, type FormEvent } from 'react'
-import { BrowserRouter, Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
+import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { assetFields, projectSchema, type AssetField, type Project } from '@sirtrux/contracts'
 import { Box, FileText, Layers3, LogOut, UploadCloud } from 'lucide-react'
 import Markdown from 'react-markdown'
@@ -16,10 +16,13 @@ import {
 } from './repository'
 import '@fontsource-variable/inter'
 import './style.css'
+import './experience.css'
 import ConversionPackage from './conversion-package'
 import ProjectImages from './project-images'
 import MechanismEditor from './mechanism'
 import { AssetLibrary, CmsManager, Publication, cmsModules } from './cms'
+
+const ModelPreview = lazy(() => import('./model-preview'))
 
 const fields = [
   ['title', 'Title'],
@@ -140,19 +143,22 @@ function App() {
       <aside className="rail">
         <Brand />
         <nav aria-label="Studio">
-          <Link to="/">
+          <p className="nav-section">Workspace</p>
+          <NavLink end to="/">
             <Layers3 size={17} />
             Overview
-          </Link>
+          </NavLink>
           <Link to="/projects">
             <FileText size={17} />
             Projects
           </Link>
-          <Link to="/assets">Asset Library</Link>
+          <p className="nav-section">Engineering assets</p>
+          <NavLink to="/assets">Asset Library</NavLink>
           <Link to="/models">3D Models</Link>
           <Link to="/drawings">Engineering Drawings</Link>
           <Link to="/assemblies">Assemblies</Link>
           <Link to="/mechanisms">Mechanisms</Link>
+          <p className="nav-section">Content management</p>
           {cmsModules.map(([kind, title]) => (
             <Link
               key={kind}
@@ -172,7 +178,8 @@ function App() {
               {title}
             </Link>
           ))}
-          <Link to="/publication">Publication Queue</Link>
+          <p className="nav-section">Release management</p>
+          <NavLink to="/publication">Publication Queue</NavLink>
           <Link to="/audit">Audit History</Link>
           <Link to="/settings">Settings</Link>
           <Link to="/projects/new">
@@ -433,6 +440,7 @@ function Editor({ initial }: { initial?: RecordData }) {
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [showModel, setShowModel] = useState(false)
   const [approved, setApproved] = useState(false)
   const [previews, setPreviews] = useState<Partial<Record<AssetField, string>>>({})
   useEffect(() => {
@@ -442,7 +450,7 @@ function Editor({ initial }: { initial?: RecordData }) {
     const urls: string[] = []
     void Promise.all(
       assetFields
-        .filter((field) => field !== 'model')
+        .filter((field) => field !== 'model' || showModel)
         .map(async (field) => {
           const key = assets[field]
           if (!key) return
@@ -463,7 +471,7 @@ function Editor({ initial }: { initial?: RecordData }) {
       urls.filter((url) => url.startsWith('blob:')).forEach((url) => URL.revokeObjectURL(url))
       setPreviews({})
     }
-  }, [preview, project.assets])
+  }, [preview, project.assets, showModel])
   useEffect(() => {
     if (!dirty) return
     const handler = (e: BeforeUnloadEvent) => {
@@ -564,6 +572,11 @@ function Editor({ initial }: { initial?: RecordData }) {
           </button>
         )}
       </header>
+      <nav className="studio-authoring" aria-label="Project sections">
+        <a href="#project-details">Project details</a>
+        <a href="#project-assets">Visualization assets</a>
+        {record && <a href="#project-publication">Publication</a>}
+      </nav>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -571,7 +584,7 @@ function Editor({ initial }: { initial?: RecordData }) {
         }}
       >
         <fieldset disabled={busy || record?.archived} className="panel field-grid">
-          <legend>Project content</legend>
+          <legend id="project-details">Project content</legend>
           {fields.map(([key, label]) => (
             <label
               key={key}
@@ -642,7 +655,7 @@ function Editor({ initial }: { initial?: RecordData }) {
           </div>
         </fieldset>
         <fieldset disabled={busy || record?.archived} className="panel field-grid">
-          <legend>Engineering assets</legend>
+          <legend id="project-assets">Engineering assets</legend>
           {assetFields.map((field) => (
             <div className="asset" key={field}>
               <label>
@@ -681,21 +694,24 @@ function Editor({ initial }: { initial?: RecordData }) {
             </div>
           ))}
         </fieldset>
-        <ConversionPackage
-          disabled={busy || !!record?.archived}
-          specifications={project.specifications}
-          onAppearance={(value) =>
-            update({ specifications: { ...project.specifications, 'Workspace material': value } })
-          }
-          onImport={async (file, metadata) => {
-            const path = await stage('model', file)
-            update({
-              assets: { ...project.assets, model: path },
-              specifications: { ...project.specifications, ...metadata },
-            })
-            setMessage('Conversion model staged. Save the draft to retain it.')
-          }}
-        />
+        <details className="legacy-tools">
+          <summary>Legacy conversion tools and appearance</summary>
+          <ConversionPackage
+            disabled={busy || !!record?.archived}
+            specifications={project.specifications}
+            onAppearance={(value) =>
+              update({ specifications: { ...project.specifications, 'Workspace material': value } })
+            }
+            onImport={async (file, metadata) => {
+              const path = await stage('model', file)
+              update({
+                assets: { ...project.assets, model: path },
+                specifications: { ...project.specifications, ...metadata },
+              })
+              setMessage('Conversion model staged. Save the draft to retain it.')
+            }}
+          />
+        </details>
         <ProjectImages
           paths={project.gallery ?? []}
           cover={project.assets?.image}
@@ -726,12 +742,22 @@ function Editor({ initial }: { initial?: RecordData }) {
           <p>{project.summary}</p>
           <p>{project.description}</p>
           <Markdown skipHtml>{project.caseStudy ?? ''}</Markdown>
+          {!!project.assets?.model && (
+            <button type="button" onClick={() => setShowModel(!showModel)}>
+              {showModel ? 'Close 3D preview' : 'Inspect staged model'}
+            </button>
+          )}
+          {showModel && previews.model && project.assets?.model && (
+            <Suspense fallback={<p>Loading model viewer…</p>}>
+              <ModelPreview key={previews.model} url={previews.model} name={project.assets.model} />
+            </Suspense>
+          )}
           {video && <p>Video · {videoTitle || video}</p>}
         </section>
       )}
       {record && (
         <section className="panel">
-          <h2>Publication</h2>
+          <h2 id="project-publication">Publication</h2>
           {!record.archived && (
             <label className="check">
               <input

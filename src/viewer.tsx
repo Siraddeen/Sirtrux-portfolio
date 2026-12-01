@@ -1,8 +1,9 @@
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, events, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls, GizmoHelper, GizmoViewport } from '@react-three/drei'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as T from 'three'
 import type { OrbitControls as Controls } from 'three-stdlib'
+import { ViewportLayoutRenderer, type ViewportLayout } from './viewport-layout'
 import { advanceAngle } from './engineering'
 
 const views = {
@@ -81,13 +82,24 @@ export function assembly(root: T.Object3D) {
   return entries
 }
 const io = new T.Vector3()
-function CameraRig({ bounds, settings }: { bounds: T.Box3; settings: Settings }) {
+function CameraRig({
+  bounds,
+  settings,
+  layout,
+}: {
+  bounds: T.Box3
+  settings: Settings
+  layout: ViewportLayout
+}) {
   const controls = useRef<Controls>(null)
   const { camera, size } = useThree()
   useLayoutEffect(() => {
     const center = bounds.getCenter(new T.Vector3())
     const radius = Math.max(1, bounds.getBoundingSphere(new T.Sphere()).radius)
-    const aspect = size.width / Math.max(size.height, 1)
+    const width = layout === 1 ? size.width : size.width / 2
+    const height = layout === 4 ? size.height / 2 : size.height
+    const aspect = width / Math.max(height, 1)
+    if (camera instanceof T.PerspectiveCamera) camera.aspect = aspect
     const vfov = T.MathUtils.degToRad(36)
     const halfAngle = Math.min(vfov / 2, Math.atan(Math.tan(vfov / 2) * aspect))
     const distance = (radius / Math.sin(halfAngle)) * 1.03
@@ -95,18 +107,25 @@ function CameraRig({ bounds, settings }: { bounds: T.Box3; settings: Settings })
       .copy(center)
       .addScaledVector(io.fromArray(views[settings.view]).normalize(), distance)
     camera.up.set(0, 1, 0)
-    if (camera instanceof T.OrthographicCamera)
-      camera.zoom = Math.min(size.width, size.height) / (radius * 2.22)
+    if (camera instanceof T.OrthographicCamera) {
+      camera.left = -width / 2
+      camera.right = width / 2
+      camera.top = height / 2
+      camera.bottom = -height / 2
+      camera.zoom = Math.min(width, height) / (radius * 2.22)
+    }
     camera.lookAt(center)
     camera.updateProjectionMatrix()
     controls.current?.target.copy(center)
     controls.current?.update()
-  }, [bounds, camera, settings.fit, settings.view, size.height, size.width])
+  }, [bounds, camera, layout, settings.fit, settings.view, size.height, size.width])
   return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.12} />
 }
 const appearance: Record<string, { color: string; metalness: number; roughness: number }> = {
   'Machined steel': { color: '#9cabb8', metalness: 0.55, roughness: 0.32 },
   'Satin aluminum': { color: '#b8c4cc', metalness: 0.36, roughness: 0.51 },
+  Brass: { color: '#bb8a4b', metalness: 0.57, roughness: 0.39 },
+  'Technical clay': { color: '#bbb7a9', metalness: 0, roughness: 0.79 },
   Graphite: { color: '#455265', metalness: 0.24, roughness: 0.68 },
 }
 function Scene({
@@ -115,6 +134,8 @@ function Scene({
   settings,
   preview,
   materialPreset,
+  componentPresets,
+  layout,
   onSelect,
   onMeasure,
   onAngle,
@@ -123,6 +144,8 @@ function Scene({
   entries: Entry[]
   settings: Settings
   materialPreset?: string
+  componentPresets?: Record<string, string>
+  layout: ViewportLayout
   preview: boolean
   onSelect?: (id: string) => void
   onMeasure?: (point: Vec) => void
@@ -134,16 +157,21 @@ function Scene({
   const wasPlaying = useRef(false)
   useLayoutEffect(() => {
     invalidate()
-  }, [invalidate, settings, root])
+  }, [invalidate, settings, root, materialPreset, componentPresets])
   const box = useMemo(() => new T.Box3().setFromObject(root), [root])
   const center = useMemo(() => box.getCenter(new T.Vector3()), [box])
   const span = useMemo(() => Math.max(15, box.getSize(new T.Vector3()).length()), [box])
+  const comparisonBounds = useMemo(
+    () => box.clone().expandByScalar((span * 0.42 * settings.explode) / 100),
+    [box, span, settings.explode],
+  )
   const plane = useMemo(() => new T.Plane(), [])
   const transform = useMemo(
     () =>
       entries.map((entry) => ({
         ...entry,
         base: entry.node.position.clone(),
+        rotation: entry.node.quaternion.clone(),
         direction: entry.node.userData.explode
           ? new T.Vector3().fromArray(entry.node.userData.explode as number[])
           : entry.node.position
@@ -153,6 +181,16 @@ function Scene({
               .multiplyScalar(span * 0.18),
       })),
     [entries, root, center, span],
+  )
+  useLayoutEffect(
+    () => () => {
+      for (const entry of transform) {
+        entry.node.position.copy(entry.base)
+        entry.node.quaternion.copy(entry.rotation)
+        entry.node.visible = true
+      }
+    },
+    [transform],
   )
   const nodeIds = useMemo(() => new Map(entries.map(({ id, node }) => [node, id])), [entries])
   const angle = useRef(settings.angle)
@@ -240,10 +278,8 @@ function Scene({
         const source = record.source[index]
         if (material instanceof T.MeshStandardMaterial) {
           if (source instanceof T.MeshStandardMaterial) {
-            const preset =
-              materialPreset && Object.hasOwn(appearance, materialPreset)
-                ? appearance[materialPreset]
-                : undefined
+            const finish = componentPresets?.[id] || materialPreset
+            const preset = finish && Object.hasOwn(appearance, finish) ? appearance[finish] : undefined
             material.color.copy(source.color)
             material.metalness = source.metalness
             material.roughness = source.roughness
@@ -348,8 +384,9 @@ function Scene({
           <lineBasicMaterial color="#56d9ff" depthTest={false} />
         </lineSegments>
       )}
-      <CameraRig bounds={box} settings={settings} />
-      {!preview && (
+      <CameraRig bounds={layout === 1 ? box : comparisonBounds} settings={settings} layout={layout} />
+      {layout !== 1 && <ViewportLayoutRenderer layout={layout} bounds={comparisonBounds} />}
+      {!preview && layout === 1 && (
         <GizmoHelper alignment="bottom-right" margin={[65, 65]}>
           <GizmoViewport axisColors={['#d66c69', '#61b287', '#68a8db']} labelColor="#fff" />
         </GizmoHelper>
@@ -365,20 +402,45 @@ export default function Viewer({
   onMeasure,
   onAngle,
   preview = false,
+  layout = 1,
   materialPreset,
+  componentPresets,
 }: {
   model: Model
   entries: Entry[]
   settings: Settings
   materialPreset?: string
+  componentPresets?: Record<string, string>
+  layout?: ViewportLayout
   preview?: boolean
   onSelect?: (id: string) => void
   onMeasure?: (point: Vec) => void
   onAngle?: (angle: number) => void
 }) {
+  const currentLayout = useRef(layout)
+  currentLayout.current = layout
   return (
     <Canvas
       key={String(settings.ortho)}
+      events={(store) => {
+        const base = events(store)
+        return {
+          ...base,
+          compute: (event, state) => {
+            const layout = currentLayout.current
+            if (layout === 1) {
+              base.compute?.(event, state)
+              return
+            }
+            const width = state.size.width / 2
+            const height = state.size.height / (layout === 4 ? 2 : 1)
+            state.pointer.set((event.offsetX / width) * 2 - 1, (-event.offsetY / height) * 2 + 1)
+            state.raycaster.setFromCamera(state.pointer, state.camera)
+          },
+          filter: (hits, state) =>
+            Math.abs(state.pointer.x) > 1 || Math.abs(state.pointer.y) > 1 ? [] : hits,
+        }
+      }}
       orthographic={settings.ortho}
       dpr={[1, 1.75]}
       frameloop="demand"
@@ -394,7 +456,9 @@ export default function Viewer({
         entries={entries}
         settings={settings}
         preview={preview}
+        layout={layout}
         materialPreset={materialPreset}
+        componentPresets={componentPresets}
         onSelect={onSelect}
         onMeasure={onMeasure}
         onAngle={onAngle}

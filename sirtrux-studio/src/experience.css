@@ -1,0 +1,234 @@
+/* Studio has an independent build and mirrors the Portfolio’s industrial tokens. */
+:root {
+  --studio-bg: #090e14;
+  --studio-panel: #101923;
+  --studio-raised: #192633;
+  --studio-line: #2d4050;
+  --studio-accent: #91d9ff;
+}
+body {
+  background: var(--studio-bg);
+}
+.layout {
+  grid-template-columns: 234px minmax(0, 1fr);
+}
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  overflow: auto;
+  background: #0d151e;
+  padding: 24px 16px 17px;
+  border-color: var(--studio-line);
+  gap: 23px;
+}
+.rail .brand {
+  border-bottom: 1px solid var(--studio-line);
+  padding: 0 7px 21px;
+}
+.rail nav {
+  gap: 2px;
+}
+.rail nav a {
+  color: #adbdcc;
+  min-height: 32px;
+  padding: 5px 9px;
+  border-left: 2px solid transparent;
+  font-size: 0.84rem;
+}
+.rail nav a:hover,
+.rail nav a[aria-current='page'] {
+  color: #eef7fc;
+  background: var(--studio-raised);
+  border-left-color: var(--studio-accent);
+  text-decoration: none;
+}
+.rail .nav-section {
+  padding: 10px 9px 2px;
+  margin: 4px 0 0;
+  color: #8c9daf;
+  font: 10px/1.3 monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.content {
+  width: min(1290px, 100%);
+  padding: 29px clamp(22px, 4.2vw, 64px) 60px;
+}
+.content .mode {
+  display: inline-block;
+  padding: 6px 9px;
+  border-left: 2px solid var(--studio-accent);
+  background: var(--studio-panel);
+  margin-bottom: 22px;
+}
+.section-head {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--studio-line);
+}
+h1 {
+  font-size: clamp(2.05rem, 4.5vw, 4rem);
+  letter-spacing: -0.065em;
+  font-weight: 675;
+}
+h2 {
+  letter-spacing: -0.025em;
+}
+.metrics {
+  gap: 1px;
+  border: 1px solid var(--studio-line);
+  background: var(--studio-line);
+  margin-bottom: 24px;
+}
+.metrics div,
+.panel {
+  border-radius: 0;
+  background: var(--studio-panel);
+  border-color: var(--studio-line);
+  padding: 20px;
+}
+.metrics div {
+  border: 0;
+  border-top: 2px solid var(--studio-accent);
+}
+.metrics strong {
+  font-size: 2.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+button,
+.button,
+input:not([type='checkbox']),
+textarea,
+select {
+  border-radius: 2px;
+}
+.primary {
+  background: var(--studio-accent);
+  border-color: var(--studio-accent);
+}
+.panel legend,
+.legacy-tools summary {
+  color: var(--studio-accent);
+  font-weight: 650;
+}
+.field-grid {
+  gap: 17px;
+}
+.asset {
+  background: var(--studio-bg);
+  border-color: var(--studio-line);
+  padding: 15px;
+}
+.asset label {
+  overflow-wrap: anywhere;
+}
+input[type='file']::file-selector-button {
+  background: var(--studio-raised);
+  color: #eef6fc;
+  border: 1px solid var(--studio-line);
+  padding: 6px 9px;
+  margin-right: 8px;
+}
+.legacy-tools {
+  border: 1px solid var(--studio-line);
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+.legacy-tools summary {
+  cursor: pointer;
+}
+.legacy-tools fieldset {
+  margin-top: 13px;
+}
+.studio-authoring {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 11px 0 16px;
+}
+.studio-authoring a {
+  border-bottom: 1px solid var(--studio-line);
+  font-size: 0.84rem;
+  padding: 4px 2px;
+}
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    position: static;
+    height: auto;
+    overflow: visible;
+    gap: 10px;
+    padding: 13px 15px;
+  }
+  .rail .brand {
+    padding: 0 0 10px;
+  }
+  .rail nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .rail .nav-section {
+    display: none;
+  }
+  .rail nav a {
+    padding: 4px 7px;
+    font-size: 0.76rem;
+  }
+  .rail button {
+    min-height: 34px;
+  }
+  .content {
+    padding: 23px 15px 35px;
+  }
+  .panel,
+  .metrics div {
+    padding: 12px;
+  }
+}
+
+.content,
+.field-grid,
+.field-grid > * {
+  min-width: 0;
+}
+fieldset,
+form,
+.asset,
+.legacy-tools {
+  min-inline-size: 0;
+}
+input[type='file'] {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel li > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 500px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .metrics strong {
+    font-size: 1.55rem;
+  }
+  .metrics span {
+    font-size: 0.77rem;
+  }
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.actions label {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}

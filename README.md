@@ -60,3 +60,7 @@ Windows systems that reserve the default development ports can use alternate mat
 ## V2.2 development build
 
 Run npm run doctor and npm run dev:all to check and start both apps. See [V2.2 converter setup and acceptance report](docs/V2.2_IMPLEMENTATION_REPORT.md).
+
+## V2.2.1 workflow
+
+Start both apps with npm run dev:all. See [visual acceptance and owner workflow](docs/V2.2.1_IMPLEMENTATION_REPORT.md).
