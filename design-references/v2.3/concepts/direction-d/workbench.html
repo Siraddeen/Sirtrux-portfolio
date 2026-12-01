@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fastener workbench · SIRTRUX</title>
+    <link rel="stylesheet" href="direction.css" />
+  </head>
+  <body>
+    <header class="mast">
+      <a href="index.html" class="brand">SIRTRUX<span>ENGINEERING</span></a>
+      <nav aria-label="Main navigation">
+        <a href="project.html">Project</a><a href="workbench.html" aria-current="page">Workbench</a>
+      </nav>
+    </header>
+    <main class="work">
+      <h1>Fastener assembly</h1>
+      <p class="eyebrow">Procedural development fixture</p>
+      <section class="console">
+        <div class="toolbar">
+          <button id="mode" aria-pressed="false">Presentation</button
+          ><button id="measure" aria-pressed="false">Measure</button
+          ><label
+            >Finish
+            <select id="finish">
+              <option value="original">Original materials</option>
+              <option value="steel">Machined steel</option>
+            </select></label
+          >
+        </div>
+        <div class="bench">
+          <details open>
+            <summary>Assembly hierarchy</summary>
+            <ol>
+              <li><button data-part>Bolt</button></li>
+              <li><button data-part>Washer</button></li>
+              <li><button data-part>Hex nut</button></li>
+            </ol>
+          </details>
+          <div class="viewport" data-scene data-interactive="true"></div>
+          <details open>
+            <summary>Inspection</summary>
+            <p id="status" role="status">No part selected</p>
+            <p>Drag to orbit. Scroll to zoom.</p>
+            <p>
+              This assembly is static. The separate
+              <a href="/lab/slider-crank">slider-crank study</a> demonstrates motion.
+            </p>
+          </details>
+        </div>
+        <div class="timeline">
+          <label>Explosion <input id="explode" type="range" min="0" max="100" value="0" /></label>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./scene.ts"></script>
+  </body>
+</html>

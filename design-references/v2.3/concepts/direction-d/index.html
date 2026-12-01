@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SIRTRUX · Direction D</title>
+    <link rel="stylesheet" href="direction.css" />
+  </head>
+  <body class="home">
+    <header class="mast">
+      <a class="brand" href="index.html">SIRTRUX<span>ENGINEERING</span></a>
+      <nav aria-label="Main navigation">
+        <a href="project.html">Project</a><a href="workbench.html">Workbench</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="hero-art" data-scene></div>
+        <div class="hero-copy">
+          <p class="eyebrow">Mechanical engineering · CAD automation</p>
+          <h1>Precision<br /><span>in motion.</span></h1>
+          <p>Explore mechanical models, assemblies and the engineering behind them.</p>
+          <a class="button" href="project.html">Explore the fastener study</a>
+        </div>
+        <p class="caption">Exploded fastener assembly · Procedural development fixture</p>
+      </section>
+      <section class="home-study">
+        <p class="eyebrow">Mechanical assemblies</p>
+        <h2>A closer look at a bolted connection.</h2>
+        <p>Inspect the fastener’s individual parts, then compare the assembled and exploded geometry.</p>
+        <a href="workbench.html">Open the workbench</a>
+      </section>
+    </main>
+    <script type="module" src="./scene.ts"></script>
+    <script>
+      if (!location.search) history.replaceState(null, '', '?explode=80&finish=steel')
+    </script>
+  </body>
+</html>

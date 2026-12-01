@@ -1,0 +1,33 @@
+# Dependencies - all applications
+node_modules/
+
+# Production build output
+dist/
+build/
+.vite/
+.netlify/
+
+# SIRTRUX local application state
+.local-db/
+.sirtrux-local/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Release archives and test databases
+/release/
+
+# Testing artifacts
+coverage/
+playwright-report/
+test-results/
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db

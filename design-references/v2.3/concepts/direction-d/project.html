@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fastener study · SIRTRUX</title>
+    <link rel="stylesheet" href="direction.css" />
+  </head>
+  <body class="case">
+    <header class="mast">
+      <a href="index.html" class="brand">SIRTRUX<span>ENGINEERING</span></a>
+      <nav aria-label="Main navigation">
+        <a href="project.html" aria-current="page">Project</a><a href="workbench.html">Workbench</a>
+      </nav>
+    </header>
+    <main>
+      <div class="case-head">
+        <p class="eyebrow">Engineering project · Mechanical assembly</p>
+        <h1>Fastener assembly</h1>
+        <p>How the bolt, washer and nut fit along a shared axis.</p>
+        <a class="button" href="workbench.html">Inspect the assembly</a>
+      </div>
+      <figure class="case-model">
+        <div data-scene></div>
+        <figcaption>Fig. 1 · Exploded view of the procedural development fixture</figcaption>
+      </figure>
+      <section class="case-body">
+        <article>
+          <h2>Objectives</h2>
+          <p>
+            Identify the primary parts, understand their relationship along the bolt axis, and compare
+            separation with the assembled position in the workbench.
+          </p>
+          <h2>Assembly documentation</h2>
+          <p>
+            The washer sits between the nut and the mating surface. The browser model depicts the
+            threaded region for inspection. No preload, tolerance or load assessment accompanies this
+            fixture.
+          </p>
+          <p><a href="workbench.html?explode=100">Open the exploded view</a></p>
+          <p><a href="/projects/fastener-assembly">Open the published fixture record</a></p>
+        </article>
+        <aside>
+          <h2>Technical record</h2>
+          <dl>
+            <dt>Assembly</dt>
+            <dd>Bolt, washer, hex nut</dd>
+            <dt>Geometry provenance</dt>
+            <dd>Procedural development fixture</dd>
+            <dt>Drawing</dt>
+            <dd>No approved drawing accompanies this fixture</dd>
+            <dt>Verification</dt>
+            <dd>Engineering validation unavailable</dd>
+          </dl>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./scene.ts"></script>
+    <script>
+      if (!location.search) history.replaceState(null, '', '?explode=85')
+    </script>
+  </body>
+</html>
