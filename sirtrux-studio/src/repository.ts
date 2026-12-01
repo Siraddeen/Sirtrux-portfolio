@@ -45,6 +45,19 @@ export async function list(): Promise<RecordData[]> {
   if (error) throw error
   return data
 }
+export async function importCatalogue(slug: string): Promise<RecordData> {
+  if (local)
+    return json(
+      await fetch('/__sirtrux/catalogue', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug }),
+      }),
+    )
+  const { data, error } = await client!.rpc('studio_import_catalogue', { p_slug: slug })
+  if (error) throw error
+  return data
+}
 export async function mutate(
   action: Action,
   record?: RecordData,

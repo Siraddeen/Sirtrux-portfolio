@@ -32,6 +32,8 @@ import ProjectImages from './project-images'
 import MechanismEditor from './mechanism'
 import { AssetLibrary, CmsManager, Publication, cmsModules } from './cms'
 
+import CatalogueImport, { catalogueMedia } from './catalogue'
+
 const ModelPreview = lazy(() => import('./model-preview'))
 
 const fields = [
@@ -208,6 +210,7 @@ function App() {
             </Link>
           ))}
           <p className="nav-section">Release management</p>
+          <NavLink to="/catalogue">Catalogue Import</NavLink>
           <NavLink to="/publication">Publication Queue</NavLink>
           <Link to="/audit">Audit History</Link>
           <Link to="/settings">Settings</Link>
@@ -255,6 +258,7 @@ function App() {
               element={<CmsManager key={kind} kind={kind} title={title} />}
             />
           ))}
+          <Route path="catalogue" element={<CatalogueImport />} />
           <Route path="publication" element={<Publication />} />
           <Route path="audit" element={<Publication audit />} />
           <Route
@@ -627,7 +631,7 @@ function Editor({ initial }: { initial?: RecordData }) {
                 : 'Draft authoring'}
           </p>
         </div>
-        {record && !record.archived && (
+        {record && !record.archived && project.source !== 'fixture' && (
           <button
             onClick={() => {
               setRecord(undefined)
@@ -669,6 +673,7 @@ function Editor({ initial }: { initial?: RecordData }) {
               ) : (
                 <input
                   required
+                  readOnly={key === 'slug' && project.source === 'fixture'}
                   type={key === 'date' ? 'date' : 'text'}
                   value={project[key]}
                   onChange={(e) => update({ [key]: e.target.value })}
@@ -806,14 +811,30 @@ function Editor({ initial }: { initial?: RecordData }) {
       {preview && (
         <section className="panel preview">
           <h2>{project.title || 'Untitled project'}</h2>
+          {project.source === 'fixture' && (
+            <>
+              <img src={catalogueMedia(project)} alt="Bundled procedural geometry" />
+              {project.pdf && <a href={'/catalogue' + project.pdf}>Open bundled technical PDF</a>}
+              {project.drawing && <a href={'/catalogue' + project.drawing}>Open bundled SVG drawing</a>}
+            </>
+          )}
           {previews.image && <img src={previews.image} alt="Project cover" />}
           <p>{project.summary}</p>
           <p>{project.description}</p>
           <Markdown skipHtml>{project.caseStudy ?? ''}</Markdown>
-          {!!project.assets?.model && (
+          {(project.assets?.model || project.fixture) && (
             <button type="button" onClick={() => setShowModel(!showModel)}>
-              {showModel ? 'Close 3D preview' : 'Inspect staged model'}
+              {showModel
+                ? 'Close 3D preview'
+                : project.fixture
+                  ? 'Inspect procedural model'
+                  : 'Inspect staged model'}
             </button>
+          )}
+          {showModel && project.fixture && (
+            <Suspense fallback={<p>Loading model viewer…</p>}>
+              <ModelPreview key={project.fixture} fixture={project.fixture} name={project.title} />
+            </Suspense>
           )}
           {showModel && previews.model && project.assets?.model && (
             <Suspense fallback={<p>Loading model viewer…</p>}>

@@ -17,6 +17,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { validateModel, maxModelBytes } from '@sirtrux/contracts/model'
+import { makeFixture, type Fixture } from '../../src/geometry'
 
 function dispose(root: Group) {
   const mats = new Set<Material>()
@@ -32,7 +33,29 @@ function dispose(root: Group) {
   }
   for (const texture of textures) texture.dispose()
 }
-export default function ModelPreview({ url, name }: { url: string; name: string }) {
+async function loadStagedModel(url: string, name: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal: signal, credentials: 'omit' })
+  if (!response.ok) throw new Error('Could not load the staged model.')
+  if (Number(response.headers.get('content-length')) > maxModelBytes)
+    throw new Error('Model exceeds 40 MB.')
+  const bytes = await response.arrayBuffer()
+  validateModel(bytes, name)
+  const manager = new LoadingManager()
+  manager.setURLModifier((value) => {
+    if (/^(?:data:|blob:)/.test(value)) return value
+    throw new Error('External model resources are disabled.')
+  })
+  return new GLTFLoader(manager).parseAsync(bytes, '')
+}
+export default function ModelPreview({
+  url,
+  name,
+  fixture,
+}: {
+  url?: string
+  name: string
+  fixture?: Fixture
+}) {
   const surface = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const [metadata, setMetadata] = useState<{ meshes: number; dimensions: string; nodes: string[] }>()
@@ -45,18 +68,9 @@ export default function ModelPreview({ url, name }: { url: string; name: string 
     let orbit: OrbitControls | undefined
     let observer: ResizeObserver | undefined
     async function setup() {
-      const response = await fetch(url, { signal: controller.signal, credentials: 'omit' })
-      if (!response.ok) throw new Error('Could not load the staged model.')
-      if (Number(response.headers.get('content-length')) > maxModelBytes)
-        throw new Error('Model exceeds 40 MB.')
-      const bytes = await response.arrayBuffer()
-      validateModel(bytes, name)
-      const manager = new LoadingManager()
-      manager.setURLModifier((value) => {
-        if (/^(?:data:|blob:)/.test(value)) return value
-        throw new Error('External model resources are disabled.')
-      })
-      const { scene, parser } = await new GLTFLoader(manager).parseAsync(bytes, '')
+      const imported = url ? await loadStagedModel(url, name, controller.signal) : undefined
+      const scene = fixture ? makeFixture(fixture).root : imported?.scene
+      if (!scene) throw new Error('No model available.')
       if (controller.signal.aborted) {
         dispose(scene)
         return
@@ -71,7 +85,7 @@ export default function ModelPreview({ url, name }: { url: string; name: string 
       const nodes: string[] = []
       scene.traverse((node) => {
         if (node instanceof Mesh) meshes++
-        const index = parser.associations.get(node)?.nodes
+        const index = imported?.parser.associations.get(node)?.nodes
         if (index !== undefined && nodes.length < 80)
           nodes.push(index + ' · ' + (node.name || 'Unnamed node'))
       })
@@ -81,7 +95,7 @@ export default function ModelPreview({ url, name }: { url: string; name: string 
           extent
             .toArray()
             .map((value) => value.toPrecision(4))
-            .join(' × ') + ' m',
+            .join(' × ') + (fixture ? ' mm' : ' m'),
         nodes,
       })
       const world = new Scene()
@@ -123,7 +137,7 @@ export default function ModelPreview({ url, name }: { url: string; name: string 
       renderer?.domElement.remove()
       renderer?.dispose()
     }
-  }, [name, url])
+  }, [name, url, fixture])
   return (
     <div>
       {error && <p role="alert">{error}</p>}
@@ -133,14 +147,16 @@ export default function ModelPreview({ url, name }: { url: string; name: string 
           <p>
             {metadata.meshes} meshes · Bounds {metadata.dimensions}
           </p>
-          <details>
-            <summary>glTF node indices</summary>
-            <ul>
-              {metadata.nodes.map((node) => (
-                <li key={node}>{node}</li>
-              ))}
-            </ul>
-          </details>
+          {!fixture && (
+            <details>
+              <summary>glTF node indices</summary>
+              <ul>
+                {metadata.nodes.map((node) => (
+                  <li key={node}>{node}</li>
+                ))}
+              </ul>
+            </details>
+          )}
         </>
       ) : (
         !error && <p role="status">Loading model preview…</p>

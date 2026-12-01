@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="480" viewBox="0 0 820 480" role="img" aria-label="Procedural flange front view">
+<rect width="820" height="480" fill="#edf3f8"/><rect x="28" y="28" width="764" height="424" fill="none" stroke="#6e859b"/>
+<g fill="none" stroke="#22384b" stroke-width="2"><circle cx="300" cy="230" r="144"/><circle cx="300" cy="230" r="72"/><circle cx="300" cy="230" r="48"/>
+<circle cx="410" cy="230" r="12"/><circle cx="355" cy="135" r="12"/><circle cx="245" cy="135" r="12"/><circle cx="190" cy="230" r="12"/><circle cx="245" cy="325" r="12"/><circle cx="355" cy="325" r="12"/></g>
+<g fill="none" stroke="#5c7891" stroke-width="1"><circle cx="300" cy="230" r="110" stroke-dasharray="8 5"/><path stroke-dasharray="8 5" d="M132 230h334M300 62v336"/>
+<path d="M156 245v170m288-170v170M156 406h288m-288 0 10-5m-10 5 10 5m278-5-10-5m10 5-10 5M342 208l144-80h75M407 230l85 16h75M370 313l116 27h75"/></g>
+<g fill="#22384b" font-family="monospace" font-size="17"><text x="272" y="398">Ø144</text><text x="565" y="134">Ø48 BORE</text><text x="568" y="252">6 × Ø12</text><text x="565" y="346">Ø110 BOLT CIRCLE</text><text x="55" y="59">SIRTRUX · FLANGE FRONT VIEW</text><text x="523" y="428">mm · PROCEDURAL FIXTURE</text></g>
+</svg>

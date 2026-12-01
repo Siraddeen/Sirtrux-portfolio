@@ -46,3 +46,9 @@
 
 - Validate Studio uploads by file contents and send an explicit format-specific Content-Type to Supabase Storage.
 - Distinguish invalid formats, owner authorization failures and storage errors without staging failed uploads.
+
+## V2.4.2
+
+- Add owner-only draft import and private procedural previews for the nine original projects.
+- Reserve imported slugs in PostgreSQL and preserve existing owner projects.
+- Restrict hosted Workbench routes to published catalogue records.
