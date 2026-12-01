@@ -1,3 +1,11 @@
+import {
+  RecordDangerZone,
+  DeleteConfirmation,
+  assetState,
+  canDelete,
+  cleanupAssets,
+  storageSize,
+} from './lifecycle'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Markdown from 'react-markdown'
@@ -380,6 +388,19 @@ export function CmsManager({ kind, title }: { kind: CmsKind; title: string }) {
           )}
         </div>
       )}
+      {record && (
+        <RecordDangerZone
+          record={record}
+          title={label(record)}
+          kind={kind}
+          disabled={dirty || busy}
+          onDeleted={(result) => {
+            open()
+            setMessage(result)
+            void refresh()
+          }}
+        />
+      )}
       {message && (
         <p className="notice" role="status">
           {message}
@@ -394,6 +415,12 @@ export function AssetLibrary({ kind, title = 'Asset Library' }: { kind?: AssetFi
   const [query, setQuery] = useState('')
   const [filterType, setFilterType] = useState<AssetField | ''>('')
   const [approval, setApproval] = useState('')
+  const [usage, setUsage] = useState('')
+  const [selected, setSelected] = useState<string[]>([])
+  const [review, setReview] = useState<string[]>()
+  const selectedAssets = (data ?? []).filter(
+    (asset) => selected.includes(asset.path) && canDelete(asset),
+  )
   const [message, setMessage] = useState('')
   const [preview, setPreview] = useState<{ asset: LibraryAsset; url: string }>()
   const [busy, setBusy] = useState(false)
@@ -403,7 +430,8 @@ export function AssetLibrary({ kind, title = 'Asset Library' }: { kind?: AssetFi
       (item) =>
         (!selectedType || isAssetKind(selectedType, item.path)) &&
         (!approval || item.approved === (approval === 'approved')) &&
-        item.path.toLowerCase().includes(query.trim().toLowerCase()),
+        (!usage || assetState(item) === usage) &&
+        (item.path + ' ' + (item.filename ?? '')).toLowerCase().includes(query.trim().toLowerCase()),
     ) ?? []
   useEffect(
     () => () => {
@@ -478,10 +506,81 @@ export function AssetLibrary({ kind, title = 'Asset Library' }: { kind?: AssetFi
           </select>
         </label>
         <label>
-          Filter by asset key
+          Search filename or asset key
           <input value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </section>
+      <label>
+        Usage
+        <select value={usage} onChange={(e) => setUsage(e.target.value)}>
+          <option value="">All assets</option>
+          <option>Used</option>
+          <option>Unused</option>
+          <option>Unknown</option>
+          <option>Pending cleanup</option>
+        </select>
+      </label>
+      {data && (
+        <p>
+          {data.length} managed uploads ·{' '}
+          {storageSize(data.reduce((sum, asset) => sum + (asset.bytes ?? 0), 0))} known size ·{' '}
+          {data.filter((asset) => assetState(asset) === 'Used').length} used ·{' '}
+          {data.filter((asset) => assetState(asset) === 'Unused').length} unused ·{' '}
+          {data.filter((asset) => assetState(asset) === 'Unknown').length} unknown ·{' '}
+          {data.filter((asset) => asset.pending).length} pending
+        </p>
+      )}
+      <div className="actions">
+        <button
+          disabled={busy || !items.some(canDelete)}
+          onClick={() => setSelected(items.filter(canDelete).map((asset) => asset.path))}
+        >
+          Select eligible visible assets
+        </button>
+        <button
+          className="danger"
+          disabled={busy || !selectedAssets.length}
+          onClick={() => setReview(selectedAssets.map((asset) => asset.path))}
+        >
+          Review deletion ({selectedAssets.length})
+        </button>
+      </div>
+      {review && (
+        <DeleteConfirmation
+          title="Permanently delete uploaded assets"
+          busy={busy}
+          cancel={() => setReview(undefined)}
+          confirm={() =>
+            void work(async () => {
+              const outcomes = await cleanupAssets(review)
+              setMessage(outcomes.join(' | '))
+              if (preview && review.includes(preview.asset.path)) setPreview(undefined)
+              setReview(undefined)
+              setSelected([])
+            })
+          }
+        >
+          <p>
+            Known reclaimable size{' '}
+            {storageSize(
+              (data ?? [])
+                .filter((asset) => review.includes(asset.path))
+                .reduce((sum, asset) => sum + (asset.bytes ?? 0), 0),
+            )}
+          </p>
+          <ul>
+            {review.map((path) => {
+              const asset = data?.find((item) => item.path === path)
+              return (
+                <li key={path}>
+                  {asset?.filename || path} · {path.split('.').at(-1)} · {storageSize(asset?.bytes)} ·{' '}
+                  {asset ? assetState(asset) : 'Unknown'}
+                </li>
+              )
+            })}
+          </ul>
+        </DeleteConfirmation>
+      )}
       {error && <p role="alert">{error}</p>}
       {data && (
         <p role="status">
@@ -495,8 +594,51 @@ export function AssetLibrary({ kind, title = 'Asset Library' }: { kind?: AssetFi
           {items.map((asset) => (
             <li key={asset.path}>
               <span>
+                {asset.filename && asset.filename + ' · '}
                 {asset.path} · {asset.approved ? 'Approved' : 'Private staging'}
               </span>
+              <details>
+                <summary>View usage and metadata</summary>
+                <p>
+                  {asset.path} · {asset.mime || asset.path.split('.').at(-1)} ·{' '}
+                  {storageSize(asset.bytes)} ·{' '}
+                  {asset.uploadedAt
+                    ? new Date(asset.uploadedAt).toLocaleDateString()
+                    : 'Upload date unavailable'}
+                </p>
+                <p>
+                  {assetState(asset)}
+                  {asset.references ? ' · ' + asset.references.length + ' references' : ''}
+                </p>
+                <ul>
+                  {asset.references?.map((ref, index) => (
+                    <li key={ref.id + index}>
+                      {ref.title || ref.id} · {ref.kind} · {ref.state}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              {canDelete(asset) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(asset.path)}
+                    onChange={(event) =>
+                      setSelected((old) =>
+                        event.target.checked
+                          ? [...old, asset.path]
+                          : old.filter((path) => path !== asset.path),
+                      )
+                    }
+                  />
+                  Select {asset.filename || asset.path}
+                </label>
+              )}
+              {canDelete(asset) && (
+                <button className="danger" disabled={busy} onClick={() => setReview([asset.path])}>
+                  {asset.pending ? 'Retry cleanup' : 'Delete unused asset'}
+                </button>
+              )}
               <div className="actions">
                 <button
                   disabled={busy}
@@ -509,7 +651,7 @@ export function AssetLibrary({ kind, title = 'Asset Library' }: { kind?: AssetFi
                 >
                   Inspect
                 </button>
-                {!asset.approved && (
+                {!asset.approved && !asset.pending && (
                   <button
                     disabled={busy}
                     onClick={() => {

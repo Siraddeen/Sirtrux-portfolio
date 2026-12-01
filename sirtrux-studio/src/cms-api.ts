@@ -15,7 +15,16 @@ async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T
   if (error) throw new Error(error.message)
   return data
 }
-export type LibraryAsset = { path: string; approved: boolean }
+export type LibraryAsset = {
+  path: string
+  approved: boolean
+  bytes?: number | null
+  filename?: string | null
+  mime?: string | null
+  uploadedAt?: string | null
+  pending?: boolean
+  references?: { id: string; kind: string; state: string; title?: string | null }[]
+}
 export const cmsState = () =>
   local
     ? request<{ records: CmsRecord[]; events: CmsEvent[] }>('cms/editor')
@@ -40,4 +49,34 @@ export function changeCms(kind: CmsKind, action: CmsAction, record?: CmsRecord, 
         p_version: record?.version ?? null,
         p_content: content ?? null,
       })
+}
+
+type Cleanup = { path: string; complete: boolean; bytes?: number | null }
+type Deleted = { pending: string[]; retained: string[]; alreadyDeleted?: boolean }
+
+export const deleteRecord = (kind: string, id: string, version: number, cleanup: boolean) =>
+  local
+    ? request<Deleted>('lifecycle', { action: 'record', kind, id, version, cleanup })
+    : rpc<Deleted>('studio_delete_record', {
+        p_kind: kind,
+        p_id: id,
+        p_version: version,
+        p_cleanup: cleanup,
+      })
+
+export async function assetLifecycle(path: string): Promise<Cleanup> {
+  if (local) return request<Cleanup>('lifecycle', { action: 'asset', path })
+  const params = { p_path: path }
+  const reserved = await rpc<Cleanup>('studio_asset_cleanup_action', { ...params, p_action: 'prepare' })
+  if (reserved.complete) return reserved
+  const { error } = await client!.storage.from('portfolio-visualizations').remove([path])
+  if (error) {
+    // The storage response may have been lost after a completed removal.
+    try {
+      return await rpc<Cleanup>('studio_asset_cleanup_action', { ...params, p_action: 'finish' })
+    } catch {
+      throw new Error('Storage cleanup is pending. Retry in Asset Library. ' + error.message)
+    }
+  }
+  return rpc<Cleanup>('studio_asset_cleanup_action', { ...params, p_action: 'finish' })
 }

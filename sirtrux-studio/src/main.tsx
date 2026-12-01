@@ -1,3 +1,4 @@
+import { RecordDangerZone } from './lifecycle'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
@@ -8,6 +9,7 @@ import {
   Route,
   Routes,
   useNavigate,
+  useLocation,
   useParams,
 } from 'react-router-dom'
 import { assetFields, projectSchema, type AssetField, type Project } from '@sirtrux/contracts'
@@ -354,6 +356,7 @@ function useRecords() {
   return { data, error }
 }
 function Dashboard({ projects = false, focus }: { projects?: boolean; focus?: 'assembly' | 'motion' }) {
+  const { state } = useLocation()
   const { data, error } = useRecords()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
@@ -391,6 +394,7 @@ function Dashboard({ projects = false, focus }: { projects?: boolean; focus?: 'a
     })
   return (
     <>
+      {typeof state?.deletion === 'string' && <p role="status">{state.deletion}</p>}
       <header className="section-head">
         <div>
           <h1>
@@ -883,6 +887,16 @@ function Editor({ initial }: { initial?: RecordData }) {
             )}
           </div>
         </section>
+      )}
+      {record && (
+        <RecordDangerZone
+          record={record}
+          title={project.title}
+          slug={project.slug}
+          kind="project"
+          disabled={dirty || busy}
+          onDeleted={(deletion) => navigate('/projects', { replace: true, state: { deletion } })}
+        />
       )}
       {message && (
         <p className="notice" role="status">
