@@ -10,6 +10,7 @@ import './experience.css'
 import './direction-d.css'
 import './portfolio.css'
 import './atelier.css'
+import './review.css'
 
 const Home = lazy(() => import('./home'))
 const Gallery = lazy(() => import('./gallery'))

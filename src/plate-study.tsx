@@ -1,3 +1,5 @@
+import VariantReview from './variant-review'
+import { controls, readReview } from './variant'
 import { lazy, Suspense, useState, useRef } from 'react'
 import { RotateCcw, Download, Move3d } from 'lucide-react'
 import { Boundary } from './main'
@@ -46,7 +48,9 @@ function Drawing({ dims }: { dims: Dimensions }) {
   )
 }
 export default function PlateStudy() {
-  const [dims, setDims] = useState(standard)
+  const [initial] = useState(() => readReview(window.location.hash))
+  const [base, setBase] = useState(initial.base)
+  const [dims, setDims] = useState(initial.current)
   const [angle, turn] = useState([0, 0])
   const [drawing, setDrawing] = useState(false)
   const [version, reset] = useState(0)
@@ -145,13 +149,7 @@ export default function PlateStudy() {
         )}
       </div>
       <div className="adjust">
-        {(
-          [
-            ['diameter', 'Diameter', 140, 190, 2],
-            ['thickness', 'Plate depth', 10, 30, 1],
-            ['holes', 'Bolt holes', 4, 12, 2],
-          ] as const
-        ).map(([key, label, min, max, step]) => (
+        {controls.map(([key, label, min, max, step]) => (
           <label key={key}>
             {label}
             <span aria-hidden="true">
@@ -175,6 +173,7 @@ export default function PlateStudy() {
           aria-label="Reset dimensions and view"
           onClick={() => {
             turn([0, 0])
+            setBase(standard)
             setDims(standard)
             reset((v) => v + 1)
             setDrawing(false)
@@ -183,6 +182,16 @@ export default function PlateStudy() {
           <RotateCcw size={17} />
         </button>
       </div>
+      <VariantReview
+        base={base}
+        current={dims}
+        pin={() => setBase(dims)}
+        swap={() => {
+          setBase(dims)
+          setDims(base)
+        }}
+        open={initial.open}
+      />{' '}
     </section>
   )
 }

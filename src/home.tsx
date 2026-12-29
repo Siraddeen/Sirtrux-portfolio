@@ -1,3 +1,5 @@
+import { NativeStudy } from './evidence'
+import { useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import PlateStudy from './plate-study'
 import type { Project } from './data'
@@ -25,6 +27,7 @@ function Study({ p, index }: { p: Project; index: number }) {
 export default function Home() {
   const { data, isError } = useProjects()
 
+  const { hash } = useLocation()
   const site = useWebsite()
   const ordered = [...(data ?? [])].sort((a, b) => rankProject(b) - rankProject(a))
   const selected = site?.featuredProjects?.flatMap((slug) => ordered.filter((p) => p.slug === slug))
@@ -67,9 +70,14 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <PlateStudy />
+          <PlateStudy key={hash} />
         </div>
       </div>
+      <NativeStudy
+        inCatalogue={
+          !!data?.some((p) => p.source === 'approved' && p.slug === 'industrial-bearing-housing')
+        }
+      />{' '}
       <section className="wrap selection" id="featured">
         <header>
           <div>

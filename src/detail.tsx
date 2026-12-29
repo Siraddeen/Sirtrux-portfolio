@@ -1,3 +1,4 @@
+import Evidence from './evidence'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Download, Minus, Plus, RotateCcw } from 'lucide-react'
 import Report from './report'
@@ -56,19 +57,7 @@ export default function Detail() {
         </div>
         {image && <img src={image} alt={project.title} />}
       </div>
-      {project.specifications && (
-        <section className="section">
-          <h2>Technical specifications</h2>
-          <dl className="specs">
-            {Object.entries(project.specifications).map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      <Evidence key={project.slug} project={project} />
       {project.description && <p className="lead">{project.description}</p>}
 
       {project.comparison && <Comparison {...project.comparison} />}
@@ -79,14 +68,10 @@ export default function Detail() {
           <Pdf url={project.pdf} />
         </Suspense>
       )}
-      {project.verification && (
-        <p>
-          <a href={project.verification}>Open verification report</a>
-        </p>
-      )}
+
       {!!project.gallery?.length && <ProjectImages paths={project.gallery} title={project.title} />}
       {project.caseStudy && (
-        <details className="prose report">
+        <details id="technical-report" className="prose report">
           <summary>Case study · Full technical report</summary>
           <Report>{project.caseStudy}</Report>
         </details>
