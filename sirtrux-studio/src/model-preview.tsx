@@ -51,10 +51,12 @@ export default function ModelPreview({
   url,
   name,
   fixture,
+  onReady,
 }: {
   url?: string
   name: string
   fixture?: Fixture
+  onReady?: (ready: boolean) => void
 }) {
   const surface = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
@@ -122,12 +124,19 @@ export default function ModelPreview({
         camera.aspect = width / height
         camera.updateProjectionMatrix()
         draw()
+        if (!controller.signal.aborted) onReady?.(true)
       })
       observer.observe(host!)
     }
     void setup().catch((reason) => {
       if (!controller.signal.aborted)
-        setError(reason instanceof Error ? reason.message : 'Model preview failed.')
+        setError(
+          onReady
+            ? '3D preview unavailable. Check WebGL 2 support. Download for offline inspection. Staging requires a working preview.'
+            : reason instanceof Error
+              ? reason.message
+              : 'Model preview failed.',
+        )
     })
     return () => {
       controller.abort()
@@ -137,7 +146,7 @@ export default function ModelPreview({
       renderer?.domElement.remove()
       renderer?.dispose()
     }
-  }, [name, url, fixture])
+  }, [name, url, fixture, onReady])
   return (
     <div>
       {error && <p role="alert">{error}</p>}

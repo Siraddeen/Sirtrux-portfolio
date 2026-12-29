@@ -1,3 +1,4 @@
+import ModelPreparation from './model-preparation'
 import { RecordDangerZone } from './lifecycle'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -575,8 +576,10 @@ function Editor({ initial }: { initial?: RecordData }) {
       const path = await stage(field, file)
       update({ assets: { ...project.assets, [field]: path } })
       setMessage(assetLabels[field] + ' staged.')
+      return true
     } catch (error) {
       setMessage(explain(error))
+      return false
     } finally {
       setBusy(false)
     }
@@ -733,6 +736,10 @@ function Editor({ initial }: { initial?: RecordData }) {
         </fieldset>
         <fieldset disabled={busy || record?.archived} className="panel field-grid">
           <legend id="project-assets">Engineering assets</legend>
+          <ModelPreparation
+            occupied={!!(project.assets?.model || project.model || project.fixture)}
+            onStage={(file) => upload('model', file)}
+          />
           {assetFields.map((field) => (
             <div className="asset" key={field}>
               <label>
