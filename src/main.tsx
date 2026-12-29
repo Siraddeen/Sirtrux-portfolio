@@ -20,6 +20,11 @@ const LabEntry = lazy(() => import('./independent-lab'))
 const Info = lazy(() => import('./info'))
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 60_000 } } })
 
+if (import.meta.env.DEV && import.meta.hot && (import.meta.env.VITE_DATA_MODE || 'local') === 'local') {
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['published-projects'] })
+  import.meta.hot.on('sirtrux:published', refresh)
+  import.meta.hot.dispose(() => import.meta.hot?.off('sirtrux:published', refresh))
+}
 export class Boundary extends Component<
   { children: ReactNode; fallback?: ReactNode },
   { failed: boolean }

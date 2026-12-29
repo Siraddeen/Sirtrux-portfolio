@@ -25,7 +25,13 @@ interface RecordData {
   archived: boolean
   version: number
 }
-const scope = process.env.SIRTRUX_STATE_SCOPE === 'browser-tests' ? 'browser-tests' : 'workspace'
+// Preserve the existing review records in place. Never run automated tests against them.
+const review = process.env.SIRTRUX_STATE_SCOPE === 'review'
+const scope = review
+  ? 'browser-tests'
+  : process.env.SIRTRUX_STATE_SCOPE === 'browser-tests'
+    ? 'e2e-isolated'
+    : 'workspace'
 const base = resolve('.sirtrux-local', scope)
 const editorPort = Number(process.env.SIRTRUX_STUDIO_PORT ?? 5174)
 const location = join(base, 'records.json')
@@ -62,11 +68,14 @@ export function localPublishing(): Plugin {
     name: 'sirtrux-local-publishing',
     apply: 'serve',
     configureServer(server) {
+      if (server.config.isProduction || (server.config.env.VITE_DATA_MODE || 'local') !== 'local') return
       server.middlewares.use('/__sirtrux', (req, res) => {
         if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? ''))
           return json(res, 404, { error: 'Not found.' })
         const path = new URL(req.url ?? '/', 'http://localhost').pathname
         const editor =
+          (!review ||
+            ['127.0.0.1:' + editorPort, 'localhost:' + editorPort].includes(req.headers.host ?? '')) &&
           req.headers['x-sirtrux-demo'] === 'studio-loopback' &&
           (!req.headers.origin ||
             req.headers.origin === 'http://127.0.0.1:' + editorPort ||
@@ -76,7 +85,10 @@ export function localPublishing(): Plugin {
             return json(
               res,
               200,
-              (await read()).flatMap((r) => (r.published ? [r.published] : [])),
+              (await read()).flatMap((record) => {
+                const checked = projectSchema.safeParse(record.published)
+                return !record.archived && checked.success ? [checked.data] : []
+              }),
             )
           }
           if (path.startsWith('/cms/')) {
@@ -265,6 +277,8 @@ export function localPublishing(): Plugin {
           const temporary = location + '.new'
           await writeFile(temporary, JSON.stringify(records))
           await rename(temporary, location)
+          if (['publish', 'unpublish', 'archive'].includes(command.action))
+            server.ws.send({ type: 'custom', event: 'sirtrux:published', data: null })
           return json(res, 200, record)
         }
         const handled = queue.then(work).catch((error: unknown) => {

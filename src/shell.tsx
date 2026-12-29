@@ -96,6 +96,18 @@ export function Shell() {
           </div>
         </div>
       </header>
+      {import.meta.env.DEV && (import.meta.env.VITE_DATA_MODE || 'local') === 'local' && (
+        <div
+          style={{
+            textAlign: 'center',
+            font: '12px/26px var(--mono)',
+            color: 'var(--cyan)',
+            borderBottom: '1px solid var(--line)',
+          }}
+        >
+          Local demonstration · This computer only
+        </div>
+      )}
       <main id="content">
         <Outlet />
       </main>

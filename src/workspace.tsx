@@ -33,12 +33,10 @@ const formatVec = (v: Vector3) => v.toArray().map(fmt).join(' × ')
 export default function Workspace({ lab = false }: { lab?: boolean }) {
   const { slug } = useParams()
   const { data, isError } = useProjects()
+  if (slug === 'local-import') return <Inspection key={slug} lab={lab} />
   if (!data) return <LoadState error={isError} />
   const project = data.find((item) => item.slug === slug)
-  if (
-    slug !== 'local-import' &&
-    (!project || !hasModel(project) || (lab && !(project.lab ?? (project.motion || project.assembly))))
-  )
+  if (!project || !hasModel(project) || (lab && !(project.lab ?? (project.motion || project.assembly))))
     return <NotFound />
   return <Inspection key={slug} project={project} lab={lab} />
 }

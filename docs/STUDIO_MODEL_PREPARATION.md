@@ -2,7 +2,9 @@
 
 ## Review workflow
 
-Open http://127.0.0.1:58321/projects/new on TURBO, choose **Open local Studio**, then **Visualization assets**. This is the existing loopback development mode with separate browser-test storage (port 58320). It has no production connection. Use only non-confidential examples in this sandbox. It is not an authenticated hosting environment. Use **Download GLB** for a portable derivative. Local staging does not update hosted drafts. The separate Revision 2 preview stays at port 58319.
+Run `npm run dev:review` from the review worktree to start both previews together. Open http://127.0.0.1:58321/projects/new on TURBO, choose **Open local Studio**, then **Visualization assets**. Use **Download GLB** to save a portable derivative. Saving a draft keeps the previous published revision visible. After review, **Publish revision** updates http://127.0.0.1:58319/projects on this computer only. Local mode has no hosted connection or account protection. Use non-confidential examples only.
+
+The review pair reuses the original local records in place under the historical browser-tests directory. Automated browser tests now use e2e-isolated. Neither directory belongs in Git. Do not clear the historical directory to reset tests.
 
 1. Choose a trusted model under **Prepare a display model**. Check units, up axis and, for neutral CAD, deflection. Select **Convert locally**. No original file, source path or material reference is sent to storage. The worker loads application code and, for neutral files, the local runtime from the Studio dev server.
 2. Check the reopened mesh against the original. Inspect orientation, overall dimensions, openings, component count and curved features. Missing surfaces and instances remain possible. Verify the geometry is safe to disclose. No edit history is retained, but shape itself may be sensitive.
