@@ -34,6 +34,7 @@
     "react-hook-form": "^7.0.0",
     "react-markdown": "^10.0.0",
     "react-router-dom": "^7.0.0",
+    "remark-gfm": "^4.0.1",
     "three": "^0.183.0",
     "zod": "^4.0.0",
     "zustand": "^5.0.0"

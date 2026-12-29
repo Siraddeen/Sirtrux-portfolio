@@ -1,3 +1,4 @@
+import { usePreview } from './cards'
 import { Box, Eye, EyeOff, Focus, Maximize, Pause, Play, RotateCcw, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -70,6 +71,17 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
   const [loading, setLoading] = useState('')
   const [error, setError] = useState('')
   const [panels, setPanels] = useState({ tree: true, properties: true })
+  const still = usePreview(project)
+  const unavailable = (
+    <div className="viewport-fallback">
+      <p>3D requires WebGL 2. The viewport could not start.</p>
+      {project && !imported && (
+        <Link to={'/projects/' + project.slug}>
+          {still && <img src={still} alt={project.title} />}View project details →
+        </Link>
+      )}
+    </div>
+  )
   const active = imported?.model ?? base
   const entries = useMemo(() => (active ? assembly(active.root) : []), [active])
   const activeObject = entries.find((entry) => entry.id === settings.selected)
@@ -435,15 +447,9 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                 </aside>
               )}
               <div className={'viewport viewport-layout-' + effectiveLayout}>
-                <Boundary
-                  key={imported?.name ?? project?.slug ?? 'local'}
-                  fallback={
-                    <p className="viewport-fallback">
-                      The 3D viewport could not start. WebGL 2 support is required.
-                    </p>
-                  }
-                >
+                <Boundary key={imported?.name ?? project?.slug ?? 'local'} fallback={unavailable}>
                   <Viewer
+                    unavailable={unavailable}
                     layout={effectiveLayout}
                     presentation={presentation}
                     componentPresets={componentPresets}

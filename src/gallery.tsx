@@ -1,7 +1,7 @@
 import { Grid2X2, List, Search } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LabCards } from './independent-lab'
-import { ProjectCard } from './cards'
+import { ProjectCard, rankProject } from './cards'
 import { hasModel } from './data'
 import { useProjects } from './repository'
 import { LoadState } from './shell'
@@ -54,7 +54,7 @@ export default function Gallery({ lab = false }: { lab?: boolean }) {
         case 'alpha':
           return a.title.localeCompare(b.title)
         default:
-          return Number(b.featured) - Number(a.featured)
+          return rankProject(b) - rankProject(a)
       }
     })
   return (
@@ -65,7 +65,7 @@ export default function Gallery({ lab = false }: { lab?: boolean }) {
         <p className="lead">
           {lab
             ? 'Explore mechanical assemblies and kinematic fixtures.'
-            : 'Browse parts, assemblies, mechanisms, and engineering drawings.'}
+            : 'Independent CAD studies and procedural demonstrations.'}
         </p>
       </div>
       {lab && <LabCards />}

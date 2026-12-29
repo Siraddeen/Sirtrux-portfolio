@@ -8,6 +8,8 @@ import '@fontsource/ibm-plex-mono/400.css'
 import './style.css'
 import './experience.css'
 import './direction-d.css'
+import './portfolio.css'
+import './atelier.css'
 
 const Home = lazy(() => import('./home'))
 const Gallery = lazy(() => import('./gallery'))

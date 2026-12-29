@@ -91,7 +91,7 @@ test('website content updates after publication and hides its draft', async ({
     await page.getByLabel('Technology description').fill('A local technology content fixture.')
     await page.getByLabel('Contact email').fill('fixture@example.com')
     await publicPage.goto('/')
-    await expect(publicPage.getByRole('heading', { name: /Engineering beyond/ })).toBeVisible()
+    await expect(publicPage.getByRole('heading', { name: /Dimensioned drawings/ })).toBeVisible()
     await savePublish(page)
     await publicPage.reload()
     await expect(publicPage.getByRole('heading', { name: 'V2.1 fixture homepage' })).toBeVisible()

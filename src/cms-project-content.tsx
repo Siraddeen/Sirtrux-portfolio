@@ -1,4 +1,4 @@
-import Markdown from 'react-markdown'
+import Report from './report'
 import { useState } from 'react'
 import { useCms, useMediaUrl } from './cms'
 import type { CmsValue } from '@sirtrux/contracts/cms'
@@ -8,7 +8,7 @@ function Document({ value }: { value: CmsValue<'document'> }) {
   return (
     <article className="prose">
       <h3>{value.title}</h3>
-      <Markdown skipHtml>{value.markdown}</Markdown>
+      <Report>{value.markdown}</Report>
       {pdf && <a href={pdf}>Open technical PDF</a>}
     </article>
   )

@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Download, Minus, Plus, RotateCcw } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
+import Report from './report'
 import { Link, useParams } from 'react-router-dom'
 import { hasModel } from './data'
 import ProjectImages from './project-images'
 import CmsProjectContent from './cms-project-content'
-import { ProjectCard } from './cards'
+import { ProjectCard, usePreview } from './cards'
 import Comparison from './comparison'
 import { useProjects } from './repository'
 import { LoadState, NotFound } from './shell'
@@ -21,10 +21,10 @@ export default function Detail() {
       document.title = 'SIRTRUX Engineering Portfolio | R. Siraddeen'
     }
   }, [data, slug])
+  const project = data?.find((p) => p.slug === slug)
+  const image = usePreview(project)
   if (!data) return <LoadState error={isError} />
-  const project = data.find((p) => p.slug === slug)
   if (!project) return <NotFound />
-  const image = project.image ?? (project.fixture ? '/renders/' + project.fixture + '.webp' : '')
   const related = data
     .filter((p) => p.slug !== slug && (p.category === project.category || (p.motion && project.motion)))
     .slice(0, 3)
@@ -33,9 +33,9 @@ export default function Detail() {
       <div className="crumb">
         <Link to="/projects">Projects</Link> / {project.title}
       </div>
-      <div className="project-heading">
+      <div className={image ? 'project-heading' : 'project-heading text-only'}>
         <div>
-          <p className="eyebrow">{project.category}</p>
+          <p className="eyebrow">Independent study / {project.category}</p>
           <h1>{project.title}</h1>
           <p className="lead">{project.summary}</p>
           <p className="metadata">
@@ -43,11 +43,16 @@ export default function Detail() {
             {project.assembly ? ' · Assembly' : ''}
             {project.motion ? ' · Motion' : ''}
           </p>
-          {hasModel(project) && (
-            <Link className="button primary" to={'/workspace/' + project.slug}>
-              Open engineering workspace
+          <div className="actions">
+            <Link className="button" to="/contact">
+              Request a quote
             </Link>
-          )}
+            {hasModel(project) && (
+              <Link className="button primary" to={'/workspace/' + project.slug}>
+                Open engineering workspace
+              </Link>
+            )}
+          </div>
         </div>
         {image && <img src={image} alt={project.title} />}
       </div>
@@ -65,12 +70,7 @@ export default function Detail() {
         </section>
       )}
       {project.description && <p className="lead">{project.description}</p>}
-      {project.caseStudy && (
-        <section className="section prose">
-          <h2>Case study</h2>
-          <ReactMarkdown skipHtml>{project.caseStudy}</ReactMarkdown>
-        </section>
-      )}
+
       {project.comparison && <Comparison {...project.comparison} />}
       {project.video && <ProjectVideo {...project.video} />}
       {project.drawing && <Drawing url={project.drawing} />}
@@ -85,6 +85,12 @@ export default function Detail() {
         </p>
       )}
       {!!project.gallery?.length && <ProjectImages paths={project.gallery} title={project.title} />}
+      {project.caseStudy && (
+        <details className="prose report">
+          <summary>Case study · Full technical report</summary>
+          <Report>{project.caseStudy}</Report>
+        </details>
+      )}
       <CmsProjectContent slug={project.slug} />
       {!!related.length && (
         <section className="section">

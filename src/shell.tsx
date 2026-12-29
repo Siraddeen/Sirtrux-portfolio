@@ -8,15 +8,14 @@ const nav = [
   ['Projects', '/projects'],
   ['Engineering Lab', '/lab'],
   ['Technology', '/sirtrux'],
-  ['Benchmarks', '/benchmarks'],
   ['About', '/about'],
-  ['Contact', '/contact'],
+  ['Request a quote', '/contact'],
 ]
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="Sirtrux home">
       <span>
-        <Boxes size={23} />
+        <Boxes size={25} strokeWidth={1.4} />
       </span>
       <strong>
         SIRTRUX<small>ENGINEERING PORTFOLIO</small>
@@ -104,6 +103,7 @@ export function Shell() {
         <div className="wrap footer-inner">
           <Brand />
           <div className="footer-links">
+            <Link to="/benchmarks">Benchmarks</Link>
             <a href={profile.github}>GitHub</a>
             <a href={profile.linkedin}>LinkedIn</a>
             <a href={profile.website}>Website</a>

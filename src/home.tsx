@@ -1,29 +1,34 @@
 import { useEffect } from 'react'
-import { Box, Braces, DraftingCompass, Layers, Move3d, ScanLine } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import PlateStudy from './plate-study'
+import type { Project } from './data'
 import { Link } from 'react-router-dom'
-import { ProjectCard } from './cards'
+import { rankProject, usePreview } from './cards'
 import { useMediaUrl, useWebsite } from './cms'
 import { useProjects } from './repository'
 import { LoadState } from './shell'
 
-const capabilities = [
-  [DraftingCompass, 'Technical drafting'],
-  [Box, 'Solid modeling'],
-  [Layers, 'Mechanical assemblies'],
-  [Braces, 'CAD automation'],
-  [Move3d, 'Kinematic visualization'],
-  [ScanLine, 'Engineering verification'],
-] as const
+function Study({ p, index }: { p: Project; index: number }) {
+  const image = usePreview(p)
+  return (
+    <Link className="folio" to={'/projects/' + p.slug}>
+      {image && <img className={p.fixture ? 'demo-art' : undefined} loading="lazy" src={image} alt="" />}
+      <div>
+        <small>
+          0{index + 1} / {p.source === 'fixture' ? 'Procedural fixture' : p.software}
+        </small>
+        <h3>{p.title} ↗</h3>
+        <p>{p.summary}</p>
+      </div>
+    </Link>
+  )
+}
 export default function Home() {
   const { data, isError } = useProjects()
-  const reduced = useReducedMotion()
+
   const site = useWebsite()
-  const featured = (
-    site?.featuredProjects
-      ? site.featuredProjects.flatMap((slug) => data?.filter((p) => p.slug === slug) ?? [])
-      : (data?.filter((p) => p.featured) ?? [])
-  ).slice(0, 3)
+  const ordered = [...(data ?? [])].sort((a, b) => rankProject(b) - rankProject(a))
+  const selected = site?.featuredProjects?.flatMap((slug) => ordered.filter((p) => p.slug === slug))
+  const featured = (selected?.length ? selected : ordered).slice(0, 3)
   const hero = useMediaUrl(site?.heroImage)
   useEffect(() => {
     const originalTitle = document.title
@@ -38,146 +43,103 @@ export default function Home() {
   }, [site?.seoTitle, site?.seoDescription])
   return (
     <>
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <motion.div
-            className="hero-copy"
-            initial={reduced ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <p className="eyebrow identity">
-              <span /> R. Siraddeen · Mechanical & software engineering
-            </p>
-            {site?.heroSubtitle && <p className="eyebrow">{site.heroSubtitle}</p>}
-            {site?.heroTitle ? (
-              <h1>{site.heroTitle}</h1>
-            ) : (
-              <h1>
-                Engineering beyond <em>conventional design.</em>
-              </h1>
-            )}
-            <p className="lead">
-              {site?.heroDescription ?? (
+      <div className="atelier">
+        <div className="wrap opening">
+          <div className="statement">
+            <p className="signature">{site?.heroSubtitle || 'R. Siraddeen   /   Mechanical CAD'}</p>
+            <h1>
+              {site?.heroTitle || (
                 <>
-                  Mechanical design, intelligent CAD automation, and interactive 3D. Explore the parts,
-                  assemblies, and mechanisms behind SIRTRUX.
+                  Dimensioned drawings to <em>editable 3D.</em>
                 </>
               )}
+            </h1>
+            <p>
+              {site?.heroDescription ||
+                'I build editable CATIA V5 parts from AutoCAD drawings and check the geometry against your dimensions.'}
             </p>
             <div className="actions">
-              <Link className="button primary" to="/projects">
-                Explore Engineering Projects
+              <Link className="button primary" to="/contact">
+                Request a quote ↗
               </Link>
-              <Link className="button" to="/sirtrux">
-                Explore Technology
+              <Link className="index-link" to="/projects">
+                View projects →
               </Link>
             </div>
-          </motion.div>
-          {hero ? (
-            <figure className="hero-figure">
-              <img src={hero} alt="SIRTRUX engineering highlight" />
-            </figure>
-          ) : (
-            <figure className="hero-figure">
-              <div className="figure-top">
-                <span>
-                  <span className="live-dot" /> MECHANISM STUDY
-                </span>
-                <span>ISOMETRIC · 3D</span>
-              </div>
-              <Link
-                className="hero-model"
-                to={
-                  data?.some((project) => project.slug === 'fastener-assembly')
-                    ? '/workspace/fastener-assembly'
-                    : '/projects'
-                }
-              >
-                <img
-                  src="/renders/fastener-presentation.webp"
-                  alt="Exploded view of a procedural fastener assembly in steel finish"
-                  fetchPriority="high"
-                />
-              </Link>
-              <figcaption>
-                <span>Exploded fastener assembly</span>
-                <small>Procedural fixture</small>
-              </figcaption>
-            </figure>
-          )}
-        </div>
-      </section>
-      <div className="cap-strip">
-        <div className="wrap cap-inner">
-          {capabilities.map(([Icon, label]) => (
-            <span key={label}>
-              <Icon size={17} />
-              {label}
-            </span>
-          ))}
+          </div>
+          <PlateStudy />
         </div>
       </div>
-      <section className="wrap section" id="featured">
-        <div className="section-head">
+      <section className="wrap selection" id="featured">
+        <header>
           <div>
-            <p className="eyebrow">Project gallery</p>
-            <h2>Featured engineering work</h2>
+            <p className="signature">Independent portfolio</p>
+            <h2>Selected work</h2>
           </div>
-          <Link className="button" to="/projects">
-            View all projects
+          <Link className="index-link" to="/projects">
+            All projects ↗
           </Link>
-        </div>
+        </header>
+        {hero && (
+          <Link to="/projects">
+            <img className="published-art" src={hero} alt="Featured engineering work" />
+          </Link>
+        )}
         {data ? (
-          featured.length ? (
-            <div className="cards">
-              {featured.map((p) => (
-                <ProjectCard key={p.slug} project={p} />
-              ))}
-            </div>
-          ) : (
-            <p>No featured projects have been published yet.</p>
-          )
+          <div className="folios">
+            {featured.map((p, index) => (
+              <Study p={p} key={p.slug} index={index} />
+            ))}
+          </div>
         ) : (
           <LoadState error={isError} />
         )}
       </section>
-      <section className="wrap section feature-band">
+      <section className="wrap method">
         <div>
-          <p className="eyebrow">Interactive engineering</p>
-          <h2>Get inside the assembly.</h2>
-          <p className="lead">
-            Select parts in the assembly tree, separate components with an exploded view, or scrub
-            through the motion of the crank and piston.
-          </p>
-          <Link className="button primary" to="/lab">
-            Open Engineering Lab
+          <p className="signature">Working together</p>
+          <h2>Start with one part.</h2>
+          <Link className="index-link" to="/contact">
+            Discuss a paid pilot ↗
           </Link>
         </div>
-        <img src="/renders/fastener.webp" alt="Fastener fixture preview" loading="lazy" />
+        <ol>
+          <li>
+            01{' '}
+            <div>
+              <h3>Review the drawing</h3>
+              <p>
+                Send a non-confidential example. We’ll clarify units, critical dimensions and any missing
+                views.
+              </p>
+            </div>
+          </li>
+          <li>
+            02{' '}
+            <div>
+              <h3>Agree on the model</h3>
+              <p>
+                We’ll define the editable features, output files, fee and revision scope before work
+                begins.
+              </p>
+            </div>
+          </li>
+          <li>
+            03{' '}
+            <div>
+              <h3>Check the geometry</h3>
+              <p>
+                I compare the model with your reference dimensions and flag any assumptions for review.
+              </p>
+            </div>
+          </li>
+        </ol>
       </section>
-      <section className="wrap section feature-band plain">
-        <div>
-          <p className="eyebrow">CAD automation</p>
-          <h2>From intent to geometry.</h2>
-          <p className="lead">
-            SIRTRUX CAD Agents connects AI-assisted workflows with controlled geometry creation in
-            desktop CAD.
-          </p>
-          <Link className="button" to="/sirtrux">
-            Explore the technology
-          </Link>
-        </div>
-        <div>
-          <h2>R. Siraddeen</h2>
-          <p className="lead">
-            Mechanical engineering and full-stack development, brought together through interactive tools
-            and technical case studies.
-          </p>
-          <Link className="button" to="/about">
-            About Siraddeen
-          </Link>
-        </div>
-      </section>
+      <div className="wrap links-out">
+        <Link to="/lab">Engineering Lab ↗</Link>
+        <Link to="/sirtrux">CAD automation ↗</Link>
+        <Link to="/about">About Siraddeen ↗</Link>
+      </div>
     </>
   )
 }
