@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 const studioPort = Number(process.env.SIRTRUX_STUDIO_PORT ?? 5174)
 const portfolioPort = Number(process.env.SIRTRUX_PORTFOLIO_PORT ?? 5173)
 export default defineConfig({
+  cacheDir: process.env.SIRTRUX_STATE_SCOPE === 'browser-tests' ? 'node_modules/.vite-e2e' : undefined,
   plugins: [react()],
   resolve: { dedupe: ['three', 'zod', '@sirtrux/contracts'] },
   optimizeDeps: {

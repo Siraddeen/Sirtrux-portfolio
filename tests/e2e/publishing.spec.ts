@@ -6,12 +6,17 @@ test('Studio publishes an isolated draft, updates its revision, and revokes its 
   request,
   browser,
 }) => {
+  test.setTimeout(75000)
   const studio = 'http://127.0.0.1:' + (process.env.SIRTRUX_TEST_STUDIO_PORT ?? 58174)
   const slug = 'publishing-fixture-' + Date.now()
   const publicPage = await browser.newPage({
     baseURL: 'http://127.0.0.1:' + (process.env.SIRTRUX_TEST_PORTFOLIO_PORT ?? 58173),
   })
+  const gallery = await page.context().newPage()
+  const card = gallery.locator('h3 a[href="/projects/' + slug + '"]')
   try {
+    await gallery.goto('/projects')
+    await expect(gallery.locator('h3 a').first()).toBeVisible()
     await page.goto(studio + '/projects/new')
     await expect(page.getByRole('heading', { name: 'Studio demo' })).toBeVisible()
     await page.getByRole('button', { name: 'Open local Studio' }).click()
@@ -36,11 +41,13 @@ test('Studio publishes an isolated draft, updates its revision, and revokes its 
     await expect(page).toHaveURL(/projects\/[\w-]{36}$/)
     await publicPage.goto('/projects/' + slug)
     await expect(publicPage.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+    await expect(card).toHaveCount(0)
     await page.getByRole('button', { name: 'Preview project' }).click()
     await expect(page.getByRole('heading', { name: 'Test setup' })).toBeVisible()
     await page.getByLabel('I reviewed this revision').check()
     await page.getByRole('button', { name: 'Publish revision' }).click()
     await expect(page.getByRole('status')).toHaveText('Revision published.')
+    await expect(card).toBeVisible()
     await publicPage.reload()
     await expect(publicPage.getByRole('heading', { name: 'Local publishing fixture' })).toBeVisible()
     await expect(publicPage.getByRole('heading', { name: 'CAD demonstration' })).toBeVisible()
@@ -63,11 +70,19 @@ test('Studio publishes an isolated draft, updates its revision, and revokes its 
     await expect(publicPage.getByRole('heading', { name: 'Updated publishing fixture' })).toBeVisible()
     await page.getByRole('button', { name: 'Unpublish' }).click()
     await expect(page.getByRole('status')).toHaveText('Project unpublished.')
+    await expect(card).toHaveCount(0)
     await publicPage.reload()
     await expect(publicPage.getByRole('heading', { name: 'Page not found' })).toBeVisible()
     expect((await request.get(asset)).status()).toBe(404)
+    page.once('dialog', (dialog) => void dialog.accept())
+    await page.getByRole('button', { name: 'Archive', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('Project archived.')
+    await gallery.reload()
+    await expect(gallery.locator('h3 a').first()).toBeVisible()
+    await expect(card).toHaveCount(0)
     expect((await request.get('/__sirtrux/studio')).status()).toBe(404)
   } finally {
+    await gallery.close()
     await publicPage.close()
   }
 })

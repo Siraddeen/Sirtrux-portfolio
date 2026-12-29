@@ -6,10 +6,13 @@ import { join } from 'node:path'
 import { parseEnv } from 'node:util'
 
 const vite = ['node_modules/vite/bin/vite.js', 'sirtrux-studio/node_modules/vite/bin/vite.js']
-const ports = [
-  Number(process.env.SIRTRUX_PORTFOLIO_PORT ?? 58173),
-  Number(process.env.SIRTRUX_STUDIO_PORT ?? 58174),
-]
+const review = process.argv.includes('--review')
+const ports = review
+  ? [58319, 58321]
+  : [
+      Number(process.env.SIRTRUX_PORTFOLIO_PORT ?? 58173),
+      Number(process.env.SIRTRUX_STUDIO_PORT ?? 58174),
+    ]
 const origins = ports.map((port) => 'http://127.0.0.1:' + port)
 function probe(port) {
   return new Promise((resolve) => {
@@ -91,6 +94,14 @@ if (process.argv.includes('--doctor')) {
     )
   const env = {
     ...process.env,
+    ...(review
+      ? {
+          SIRTRUX_STATE_SCOPE: 'review',
+          VITE_DATA_MODE: 'local',
+          VITE_SUPABASE_URL: '',
+          VITE_SUPABASE_PUBLISHABLE_KEY: '',
+        }
+      : {}),
     SIRTRUX_PORTFOLIO_PORT: String(ports[0]),
     SIRTRUX_STUDIO_PORT: String(ports[1]),
   }

@@ -1,0 +1,363 @@
+.native-study,
+.dossier,
+.handoff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 8%;
+  padding-block: clamp(44px, 6vw, 104px);
+  border-bottom: 1px solid var(--line);
+}
+.native-study h2,
+.dossier h2,
+.quote .handoff h2 {
+  font-size: clamp(2.2rem, 4.2vw, 4.8rem);
+  font-weight: 510;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  margin: 22px 0;
+}
+.native-study h2 {
+  max-width: 15ch;
+}
+.dossier h3,
+.quote .rates h2 {
+  font-size: clamp(1.45rem, 2.1vw, 2rem);
+  font-weight: 520;
+  letter-spacing: -0.035em;
+}
+.native-study p:not(.signature),
+.dossier p:not(.signature),
+.rates p,
+.market p,
+.handoff p,
+.variant p,
+.handoff label {
+  font-size: 1rem;
+  color: var(--muted);
+  line-height: 1.62;
+  margin-bottom: 18px;
+  max-width: 58ch;
+}
+.native-study p.caveat,
+.dossier p.caveat,
+.market p,
+.variant p {
+  font-size: 0.88rem;
+}
+.dossier p.origin {
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.checks,
+.rates dl {
+  margin: 18px 0 22px;
+}
+.checks > div,
+.rates dl > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  align-items: baseline;
+}
+.checks dt,
+.rates dt {
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+.checks dd,
+.rates dd {
+  margin: 0;
+  text-align: right;
+  font: 0.94rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.dossier > div:first-child .checks > div {
+  grid-template-columns: 30% 1fr;
+}
+.dossier > div:first-child dd {
+  text-align: left;
+  font: inherit;
+}
+.dossier .actions,
+.evidence-links,
+.brief-actions,
+.review-tools {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.evidence-links a,
+.review-tools button {
+  font-size: 0.88rem;
+  color: var(--cyan);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.report {
+  scroll-margin-top: 95px;
+}
+.quote {
+  gap: 0 5%;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+}
+.quote h1 {
+  max-width: 13ch;
+  font-size: clamp(2.7rem, 5vw, 5.8rem);
+}
+.rates {
+  margin: 36px 0 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 28px;
+}
+.rates small {
+  font: 0.9rem var(--mono);
+  color: var(--muted);
+}
+.rates strong {
+  color: var(--text);
+}
+.market p {
+  margin-top: 12px;
+}
+.composer h2 {
+  margin-bottom: 12px;
+}
+.brief-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  margin-top: 26px;
+}
+.brief-fields label {
+  margin: 0;
+  align-content: end;
+  min-width: 0;
+}
+.brief-fields input,
+.brief-fields select,
+.variant textarea,
+.variant input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 0.93rem;
+  padding: 10px;
+  color: var(--text);
+}
+.brief-fields select {
+  padding-right: 0;
+}
+.brief-actions {
+  margin: 20px 0 14px;
+}
+.brief-actions .button {
+  margin: 0;
+}
+.handoff {
+  grid-column: 1/-1;
+  margin-top: 64px;
+  border-top: 1px solid var(--line);
+}
+.handoff label {
+  display: flex;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.handoff strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.08rem;
+  font-weight: 540;
+}
+.handoff input {
+  accent-color: var(--cyan);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.handoff button,
+.variant button {
+  cursor: pointer;
+}
+.variant {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+.variant summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 530;
+}
+.variant summary span {
+  float: right;
+  font: 0.78rem var(--mono);
+  color: var(--muted);
+}
+.variant table {
+  width: 100%;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.variant th,
+.variant td {
+  font-weight: 430;
+  padding: 9px 0;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.variant th:first-child {
+  text-align: left;
+}
+.variant .changed {
+  color: var(--cyan);
+  font-weight: 600;
+}
+.variant .review-tools {
+  margin: 14px 0;
+  gap: 6px 18px;
+}
+.instrument .variant button {
+  padding: 0;
+  font-size: 0.85rem;
+}
+.variant textarea {
+  display: block;
+  margin: 8px 0;
+}
+.opening:has(.variant[open]) {
+  align-items: start;
+}
+.opening:has(.variant[open]) .statement {
+  padding-top: 4vw;
+}
+@media (max-width: 1050px) {
+  .brief-fields {
+    grid-template-columns: 1fr;
+  }
+  .quote .composer {
+    padding: 24px;
+  }
+}
+@media (max-width: 860px) {
+  .native-study,
+  .dossier,
+  .quote,
+  .handoff {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+  .native-study h2 {
+    max-width: none;
+  }
+  .handoff {
+    margin-top: 12px;
+  }
+  .brief-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .opening:has(.variant[open]) .statement {
+    padding-top: 0;
+  }
+}
+@media (max-width: 570px) {
+  .brief-fields {
+    grid-template-columns: 1fr;
+  }
+  .quote .composer {
+    padding: 22px 16px;
+  }
+  .variant table {
+    font-size: 0.75rem;
+  }
+  .checks dt,
+  .checks dd,
+  .rates dd,
+  .rates dt {
+    font-size: 0.84rem;
+  }
+  .dossier > div:first-child .checks > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .native-study p.signature {
+    letter-spacing: 0.03em;
+  }
+  .instrument .variant button {
+    font-size: 0.8rem;
+  }
+  .variant summary {
+    font-size: 0.83rem;
+  }
+  .brief-fields input,
+  .brief-fields select,
+  .variant textarea {
+    font-size: 1rem;
+  }
+  .brief-fields select {
+    max-width: 100%;
+  }
+}
+
+.mesh-check {
+  border-block: 1px solid var(--line);
+  padding-block: 20px;
+  margin-block: 20px;
+}
+.mesh-check h3 {
+  margin-bottom: 12px;
+}
+.mesh-check table {
+  width: 100%;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  margin: 14px 0;
+}
+.mesh-check caption {
+  text-align: left;
+  color: var(--muted);
+}
+.mesh-check th,
+.mesh-check td {
+  text-align: right;
+  font-weight: 450;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: normal;
+}
+.mesh-check th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.changed {
+  color: var(--cyan);
+}
+.brief-actions [aria-disabled='true'],
+.brief-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (min-width: 861px) {
+  .opening:has(.variant[open]) .statement {
+    position: sticky;
+    top: 84px;
+  }
+}
+@media (max-width: 540px) {
+  .mesh-check table {
+    font-size: 0.76rem;
+  }
+}

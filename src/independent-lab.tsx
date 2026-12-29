@@ -1,3 +1,4 @@
+import { useProjects } from './repository'
 import { Link, useParams } from 'react-router-dom'
 import { useCms, useMediaUrl } from './cms'
 import { NotFound } from './shell'
@@ -35,6 +36,7 @@ export function LabCards() {
   )
 }
 export default function LabEntry() {
+  const { data: projects } = useProjects()
   const { slug } = useParams()
   const { data, isPending } = useCms('lab')
   const entry = data?.find((row) => row.slug === slug)
@@ -55,7 +57,7 @@ export default function LabEntry() {
       <div className="lab-screenshot">
         <Screenshot entry={entry} />
       </div>
-      {entry.project && (
+      {entry.project && projects?.some((p) => p.slug === entry.project) && (
         <Link className="button" to={'/projects/' + entry.project}>
           Open related project
         </Link>

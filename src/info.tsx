@@ -1,6 +1,7 @@
+import Quote from './quote'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Github, Linkedin, Mail, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import CmsBenchmarks from './cms-benchmarks'
@@ -29,37 +30,14 @@ export default function Info({ page }: { page: string }) {
   if (page === 'benchmarks') return <Benchmarks />
   if (page === 'sirtrux') return <Technology />
   if (page === 'contact')
-    return (
-      <section className="wrap page narrow">
-        <p className="eyebrow">Contact</p>
-        <h1>Get in touch</h1>
-        <p className="lead">
-          {site?.contactDescription ??
-            'Contact R. Siraddeen about mechanical engineering, CAD automation, or software projects.'}
-        </p>
-        <div className="contact-links">
-          <a className="button primary" href={'mailto:' + (site?.contactEmail ?? profile.email)}>
-            <Mail size={18} />
-            {site?.contactEmail ?? profile.email}
-          </a>
-          <a className="button" href={profile.linkedin}>
-            <Linkedin size={18} />
-            LinkedIn
-          </a>
-          <a className="button" href={profile.github}>
-            <Github size={18} />
-            GitHub
-          </a>
-        </div>
-      </section>
-    )
+    return <Quote email={site?.contactEmail ?? profile.email} description={site?.contactDescription} />
   if (page === 'unauthorized')
     return (
       <section className="wrap page">
         <h1>Access denied</h1>
-        <p>An editor account is required.</p>
-        <Link className="button" to="/admin/login">
-          Sign in
+        <p>Editing is available only in the private Studio.</p>
+        <Link className="button" to="/projects">
+          Browse projects
         </Link>
       </section>
     )

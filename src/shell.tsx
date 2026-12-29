@@ -1,5 +1,6 @@
 import { Boxes, Menu, Moon, Sun, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Boundary } from './boundary'
+import { Suspense, useEffect, useState, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useWebsite } from './cms'
 import { profile } from './data'
@@ -8,15 +9,14 @@ const nav = [
   ['Projects', '/projects'],
   ['Engineering Lab', '/lab'],
   ['Technology', '/sirtrux'],
-  ['Benchmarks', '/benchmarks'],
   ['About', '/about'],
-  ['Contact', '/contact'],
+  ['Request a quote', '/contact'],
 ]
 export function Brand() {
   return (
     <Link className="brand" to="/" aria-label="Sirtrux home">
       <span>
-        <Boxes size={23} />
+        <Boxes size={25} strokeWidth={1.4} />
       </span>
       <strong>
         SIRTRUX<small>ENGINEERING PORTFOLIO</small>
@@ -27,9 +27,17 @@ export function Brand() {
 export function Shell() {
   const site = useWebsite()
   const { pathname } = useLocation()
-  const [menu, setMenu] = useState(false)
+  const [menuPath, setMenuPath] = useState('')
+  const menu = menuPath === pathname
+  const setMenu = (open: boolean) => setMenuPath(open ? pathname : '')
+  const toggle = useRef<HTMLButtonElement>(null)
   const [theme, setTheme] = useState(() => {
-    const value = localStorage.getItem('theme')
+    let value: string | null
+    try {
+      value = localStorage.getItem('theme')
+    } catch {
+      return 'system'
+    }
     return value === 'light' || value === 'dark' ? value : 'system'
   })
   useEffect(() => {
@@ -43,8 +51,19 @@ export function Shell() {
     return () => media.removeEventListener('change', update)
   }, [theme])
   useEffect(() => {
-    window.scrollTo(0, 0)
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname])
+  useEffect(() => {
+    if (!menu) return
+    function close(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuPath('')
+        toggle.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [menu])
   const cycle = () => {
     const next =
       theme === 'system'
@@ -54,13 +73,12 @@ export function Shell() {
         : theme === 'light'
           ? 'dark'
           : 'system'
-    if (theme === 'system' && next === 'dark') {
-      setTheme('dark')
-      localStorage.setItem('theme', 'dark')
-      return
-    }
     setTheme(next)
-    localStorage.setItem('theme', next)
+    try {
+      localStorage.setItem('theme', next)
+    } catch {
+      // Privacy settings can restrict persistence. Keep the active tab's preference.
+    }
   }
   return (
     <>
@@ -70,7 +88,7 @@ export function Shell() {
       <header className="mast">
         <div className="wrap mast-inner">
           <Brand />
-          <nav aria-label="Main navigation" className={menu ? 'nav open' : 'nav'}>
+          <nav id="primary-nav" aria-label="Main navigation" className={menu ? 'nav open' : 'nav'}>
             {nav.map(([label, path]) => (
               <NavLink key={path} to={path} onClick={() => setMenu(false)}>
                 {label}
@@ -87,6 +105,8 @@ export function Shell() {
               {theme === 'light' ? <Sun size={19} /> : <Moon size={19} />}
             </button>
             <button
+              ref={toggle}
+              aria-controls="primary-nav"
               className="icon menu"
               aria-expanded={menu}
               aria-label={menu ? 'Close menu' : 'Open menu'}
@@ -97,16 +117,30 @@ export function Shell() {
           </div>
         </div>
       </header>
-      <main id="content">
-        <Outlet />
+      {import.meta.env.DEV && (import.meta.env.VITE_DATA_MODE || 'local') === 'local' && (
+        <div className="local-notice">Local demonstration · This computer only</div>
+      )}
+      <main id="content" tabIndex={-1}>
+        <Boundary key={pathname}>
+          <Suspense
+            fallback={
+              <p className="wrap page" role="status">
+                Loading page...
+              </p>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        </Boundary>
       </main>
       <footer>
         <div className="wrap footer-inner">
           <Brand />
           <div className="footer-links">
+            <Link to="/benchmarks">Benchmarks</Link>
             <a href={profile.github}>GitHub</a>
             <a href={profile.linkedin}>LinkedIn</a>
-            <a href={profile.website}>Website</a>
+            <a href={profile.website}>Personal website</a>
             <a href={profile.portfolio}>Original portfolio</a>
             <Link to="/contact">Contact</Link>
           </div>

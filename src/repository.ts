@@ -46,7 +46,7 @@ async function projectMedia(project: Project): Promise<Project> {
 export function useProjects() {
   return useQuery({
     queryKey: projectsKey,
-    initialData: !supabase && !configError ? localProjects : undefined,
+    initialData: !import.meta.env.DEV && !supabase && !configError ? localProjects : undefined,
     staleTime: 0,
     refetchInterval: 30000,
     queryFn: async () => {

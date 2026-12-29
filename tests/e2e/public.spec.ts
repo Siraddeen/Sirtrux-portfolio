@@ -4,14 +4,9 @@ test('homepage, gallery deep link and drawing', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /Engineering beyond/ })).toBeVisible()
-  await expect(page.locator('.hero-model img')).toHaveJSProperty('complete', true)
-  await expect
-    .poll(() =>
-      page.locator('.hero-model img').evaluate((image: HTMLImageElement) => image.naturalWidth),
-    )
-    .toBeGreaterThan(0)
-  await page.getByRole('link', { name: 'Explore Engineering Projects' }).click()
+  await expect(page.getByRole('heading', { name: /Dimensioned drawings/ })).toBeVisible()
+  await expect(page.getByRole('slider', { name: 'Diameter' })).toHaveValue('160')
+  await page.getByRole('link', { name: 'View projects' }).click()
   await page.getByRole('textbox', { name: 'Search projects' }).fill('flange')
   await expect(page.getByRole('status')).toHaveText('2 projects')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('2D Drafting')
@@ -54,4 +49,43 @@ test('benchmark provenance and local administration state', async ({ page }) => 
   await expect(page.getByText('illustrative', { exact: true })).toBeVisible()
   await page.goto('/admin/login')
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+})
+
+test('published study preview, readable report and inquiry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/__sirtrux/projects', (route) =>
+    route.fulfill({
+      json: [
+        {
+          slug: 'test-study',
+          title: 'Test bearing housing',
+          source: 'approved',
+          summary: 'Browser test for a public project',
+          category: '2D Drafting',
+          date: '2025-01-01',
+          software: 'Test CAD',
+          image: '/renders/housing.webp',
+          caseStudy: '# Test report\n\n| Check | Result |\n| --- | --- |\n| Example | Test |',
+        },
+      ],
+    }),
+  )
+  await page.goto('/')
+  await page.locator('.folio[href="/projects/test-study"]').click()
+  await page.locator('summary').click()
+  await expect(page.locator('h1')).toHaveCount(1)
+  await expect(page.getByRole('cell', { name: 'Example' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await page.locator('.project-heading a[href="/contact"]').click()
+  await expect(page.locator('a[href*="subject="]')).toBeVisible()
+  await expect(page.locator('a[href*="cadcrowd.com"]')).toBeVisible()
+})
+test('WebGL unavailable leaves a static route back to the project', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null
+  })
+  await page.goto('/workspace/slider-crank')
+  await expect(page.locator('.viewport-fallback img')).toBeVisible()
+  await page.locator('.viewport-fallback a').click()
+  await expect(page).toHaveURL(/projects\/slider-crank$/)
 })

@@ -1,0 +1,101 @@
+.prep {
+  padding: 22px;
+  border: 1px solid #354452;
+  background: #111921;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.prep h3,
+.prep h4 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.025em;
+}
+.prep-head,
+.prep-actions,
+.prep-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.prep-head {
+  justify-content: space-between;
+}
+.prep-head span,
+.prep dt,
+.prep summary,
+.prep a {
+  color: #9adeef;
+}
+.prep summary {
+  cursor: pointer;
+}
+.prep p,
+.prep dd {
+  color: #c0ccd4;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.prep [role='alert'] {
+  color: #ffbc9a;
+}
+.prep dl > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 25%) 1fr;
+  padding: 10px 0;
+  border-top: 1px solid #354452;
+}
+.prep dd {
+  margin: 0;
+}
+.prep-options {
+  align-items: end;
+  margin-top: 18px;
+}
+.prep-options label {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 120px;
+}
+.prep-options label:first-child {
+  flex: 2 1 220px;
+}
+.prep-options select,
+.prep-options input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: #0d151e;
+  border: 1px solid #3c4f60;
+  color: #edf5fc;
+  padding: 9px;
+  border-radius: 4px;
+}
+.prepared {
+  margin-top: 20px;
+  border-top: 1px solid #354452;
+  padding-top: 20px;
+}
+.prep .prep-approve {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+}
+.prep-approve input {
+  width: 17px;
+  flex-shrink: 0;
+}
+.prep .studio-model {
+  height: clamp(240px, 40vh, 460px);
+}
+@media (max-width: 600px) {
+  .prep {
+    padding: 14px;
+  }
+  .prep dl > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

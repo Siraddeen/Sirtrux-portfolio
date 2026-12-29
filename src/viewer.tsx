@@ -449,6 +449,7 @@ export default function Viewer({
   onMeasure,
   onAngle,
   onNativeProgress,
+  unavailable,
   preview = false,
   layout = 1,
   materialPreset,
@@ -462,6 +463,7 @@ export default function Viewer({
   presentation?: boolean
   componentPresets?: Record<string, string>
   layout?: ViewportLayout
+  unavailable?: React.ReactNode
   preview?: boolean
   onSelect?: (id: string) => void
   onMeasure?: (point: Vec) => void
@@ -495,7 +497,9 @@ export default function Viewer({
       orthographic={settings.ortho}
       dpr={[1, 1.75]}
       frameloop="demand"
-      fallback={<p className="viewport-fallback">WebGL is unavailable in this browser.</p>}
+      fallback={
+        unavailable ?? <p className="viewport-fallback">WebGL is unavailable in this browser.</p>
+      }
       camera={{ near: 0.01, far: 1000000, fov: 36, position: [0, 0, 250] }}
       gl={{
         antialias: true,

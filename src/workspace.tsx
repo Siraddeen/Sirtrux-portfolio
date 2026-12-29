@@ -1,3 +1,4 @@
+import { usePreview } from './cards'
 import { Box, Eye, EyeOff, Focus, Maximize, Pause, Play, RotateCcw, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -23,7 +24,7 @@ import Viewer, {
 } from './viewer'
 import { importedPose } from './imported-motion'
 import { labels, type ViewportLayout } from './viewport-layout'
-import { Boundary } from './main'
+import { Boundary } from './boundary'
 
 const scales = { mm: 1, cm: 0.1, m: 0.001, in: 1 / 25.4 } as const
 type Unit = keyof typeof scales
@@ -32,12 +33,10 @@ const formatVec = (v: Vector3) => v.toArray().map(fmt).join(' × ')
 export default function Workspace({ lab = false }: { lab?: boolean }) {
   const { slug } = useParams()
   const { data, isError } = useProjects()
+  if (slug === 'local-import') return <Inspection key={slug} lab={lab} />
   if (!data) return <LoadState error={isError} />
   const project = data.find((item) => item.slug === slug)
-  if (
-    slug !== 'local-import' &&
-    (!project || !hasModel(project) || (lab && !(project.lab ?? (project.motion || project.assembly))))
-  )
+  if (!project || !hasModel(project) || (lab && !(project.lab ?? (project.motion || project.assembly))))
     return <NotFound />
   return <Inspection key={slug} project={project} lab={lab} />
 }
@@ -70,6 +69,17 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
   const [loading, setLoading] = useState('')
   const [error, setError] = useState('')
   const [panels, setPanels] = useState({ tree: true, properties: true })
+  const still = usePreview(project)
+  const unavailable = (
+    <div className="viewport-fallback">
+      <p>3D requires WebGL 2. The viewport could not start.</p>
+      {project && !imported && (
+        <Link to={'/projects/' + project.slug}>
+          {still && <img src={still} alt={project.title} />}View project details →
+        </Link>
+      )}
+    </div>
+  )
   const active = imported?.model ?? base
   const entries = useMemo(() => (active ? assembly(active.root) : []), [active])
   const activeObject = entries.find((entry) => entry.id === settings.selected)
@@ -435,15 +445,9 @@ function Inspection({ project, lab }: { project?: Project; lab: boolean }) {
                 </aside>
               )}
               <div className={'viewport viewport-layout-' + effectiveLayout}>
-                <Boundary
-                  key={imported?.name ?? project?.slug ?? 'local'}
-                  fallback={
-                    <p className="viewport-fallback">
-                      The 3D viewport could not start. WebGL 2 support is required.
-                    </p>
-                  }
-                >
+                <Boundary key={imported?.name ?? project?.slug ?? 'local'} fallback={unavailable}>
                   <Viewer
+                    unavailable={unavailable}
                     layout={effectiveLayout}
                     presentation={presentation}
                     componentPresets={componentPresets}
