@@ -61,7 +61,12 @@ export function useProjects() {
           ...localProjects.filter((fixture) => !records.some((record) => record.slug === fixture.slug)),
         ]
       }
-      const { data, error } = await supabase.from('projects').select('content').eq('status', 'published')
+      const { data, error } = await supabase
+        .from('projects')
+        .select('content')
+        .eq('status', 'published')
+        .order('updated_at', { ascending: false })
+        .order('slug', { ascending: true })
       if (error) throw error
       for (const [path, entry] of signatures) if (entry.refresh <= Date.now()) signatures.delete(path)
       return Promise.all(

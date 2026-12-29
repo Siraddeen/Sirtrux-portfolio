@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 import PlateStudy from './plate-study'
 import type { Project } from './data'
 import { Link } from 'react-router-dom'
-import { rankProject, usePreview } from './cards'
+import { usePreview } from './cards'
+import { selectHomepageProjects } from './project-order'
 import { useMediaUrl, useWebsite } from './cms'
 import { useProjects } from './repository'
 import { LoadState } from './shell'
@@ -29,9 +30,7 @@ export default function Home() {
 
   const { hash } = useLocation()
   const site = useWebsite()
-  const ordered = [...(data ?? [])].sort((a, b) => rankProject(b) - rankProject(a))
-  const selected = site?.featuredProjects?.flatMap((slug) => ordered.filter((p) => p.slug === slug))
-  const featured = (selected?.length ? selected : ordered).slice(0, 3)
+  const featured = selectHomepageProjects(data ?? [], site?.featuredProjects)
   const hero = useMediaUrl(site?.heroImage)
   useEffect(() => {
     const originalTitle = document.title

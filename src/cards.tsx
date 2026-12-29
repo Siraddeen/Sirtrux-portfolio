@@ -4,12 +4,6 @@ import { Box, FileText, Layers, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { hasModel, type Project } from './data'
 
-export function rankProject(p: Project) {
-  const priority = [/slider[ -]crank/i, /pedestal|bearing housing/i, /planetary/i].findIndex((pattern) =>
-    pattern.test(p.title),
-  )
-  return (p.source === 'fixture' ? 0 : 20 + (priority < 0 ? 0 : 10 - priority)) + Number(p.featured)
-}
 export function usePreview(p?: Project) {
   const gallery = useMediaUrl(p?.image ? undefined : p?.gallery?.[0])
   return p?.image || gallery || (p?.fixture ? '/studies/' + p.fixture + '.webp' : p?.drawing)
