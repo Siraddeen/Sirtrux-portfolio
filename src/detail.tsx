@@ -1,3 +1,4 @@
+import { Boundary } from './boundary'
 import Evidence from './evidence'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Download, Minus, Plus, RotateCcw } from 'lucide-react'
@@ -23,7 +24,9 @@ export default function Detail() {
     }
   }, [data, slug])
   const project = data?.find((p) => p.slug === slug)
-  const image = usePreview(project)
+  const preview = usePreview(project)
+  const [failed, setFailed] = useState<string>()
+  const image = failed === preview ? undefined : preview
   if (!data) return <LoadState error={isError} />
   if (!project) return <NotFound />
   const related = data
@@ -55,7 +58,7 @@ export default function Detail() {
             )}
           </div>
         </div>
-        {image && <img src={image} alt={project.title} />}
+        {image && <img onError={() => setFailed(image)} src={image} alt={project.title} />}
       </div>
       <Evidence key={project.slug} project={project} />
       {project.description && <p className="lead">{project.description}</p>}
@@ -64,9 +67,17 @@ export default function Detail() {
       {project.video && <ProjectVideo {...project.video} />}
       {project.drawing && <Drawing url={project.drawing} />}
       {project.pdf && (
-        <Suspense fallback={<p role="status">Loading PDF viewer…</p>}>
-          <Pdf url={project.pdf} />
-        </Suspense>
+        <Boundary
+          fallback={
+            <p role="alert">
+              PDF preview unavailable. <a href={project.pdf}>Open the PDF directly</a>
+            </p>
+          }
+        >
+          <Suspense fallback={<p role="status">Loading PDF viewer…</p>}>
+            <Pdf url={project.pdf} />
+          </Suspense>
+        </Boundary>
       )}
 
       {!!project.gallery?.length && <ProjectImages paths={project.gallery} title={project.title} />}

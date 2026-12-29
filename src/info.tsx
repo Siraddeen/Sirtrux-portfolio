@@ -35,9 +35,9 @@ export default function Info({ page }: { page: string }) {
     return (
       <section className="wrap page">
         <h1>Access denied</h1>
-        <p>An editor account is required.</p>
-        <Link className="button" to="/admin/login">
-          Sign in
+        <p>Editing is available only in the private Studio.</p>
+        <Link className="button" to="/projects">
+          Browse projects
         </Link>
       </section>
     )

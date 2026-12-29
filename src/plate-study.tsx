@@ -2,7 +2,7 @@ import VariantReview from './variant-review'
 import { controls, readReview } from './variant'
 import { lazy, Suspense, useState, useRef } from 'react'
 import { RotateCcw, Download, Move3d } from 'lucide-react'
-import { Boundary } from './main'
+import { Boundary } from './boundary'
 import { layout, standard, type Dimensions } from './flange'
 const Model = lazy(() => import('./flange-model'))
 

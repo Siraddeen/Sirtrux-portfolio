@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useMediaUrl } from './cms'
 import { Box, FileText, Layers, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -15,13 +16,19 @@ export function usePreview(p?: Project) {
 }
 export function ProjectCard({ project: p, lab = false }: { project: Project; lab?: boolean }) {
   const image = usePreview(p)
+  const [broken, setBroken] = useState<string>()
   return (
     <article className="project-card">
       <Link className="card-art" to={(lab ? '/lab/' : '/projects/') + p.slug} aria-label={p.title}>
-        {image ? (
-          <img src={image} alt="" loading="lazy" />
+        {image && broken !== image ? (
+          <img onError={() => setBroken(image)} src={image} alt="" loading="lazy" />
         ) : (
           <span className="record">
+            {hasModel(p) ? (
+              <Box size={40} strokeWidth={1.15} />
+            ) : (
+              <FileText size={40} strokeWidth={1.15} />
+            )}
             {hasModel(p) ? '3D workspace' : p.pdf ? 'PDF drawing' : 'Project notes'} ↗
           </span>
         )}
@@ -34,7 +41,7 @@ export function ProjectCard({ project: p, lab = false }: { project: Project; lab
         </h3>
         <p className="abstract">{p.summary}</p>
         <div className="card-bottom">
-          <Link to={(lab ? '/lab/' : '/projects/') + p.slug}>View details →</Link>
+          <Link to={'/projects/' + p.slug}>View details →</Link>
           <div className="cap-icons">
             {hasModel(p) && <Box size={16} aria-label="3D model" />}
             {p.assembly && <Layers size={16} aria-label="Assembly" />}

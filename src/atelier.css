@@ -598,3 +598,136 @@
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
+
+/* Public reading surfaces and keyboard navigation */
+.local-notice {
+  padding: 6px 12px;
+  text-align: center;
+  font: 0.74rem/1.45 var(--mono);
+  color: var(--cyan);
+  border-bottom: 1px solid var(--line);
+}
+:is(a, button, summary, select, input, textarea):focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 4px;
+}
+.mast .nav a.active:not([href='/contact']) {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-color: var(--cyan);
+}
+.footer-inner {
+  padding-block: 24px;
+}
+.footer-links a:hover,
+.card-bottom a:hover,
+.crumb a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.page-title h1,
+.page.narrow h1 {
+  text-wrap: balance;
+  letter-spacing: -0.045em;
+}
+.page.narrow > p:not(.eyebrow),
+.report p,
+.report li {
+  max-width: 70ch;
+  line-height: 1.75;
+}
+.page.narrow > .actions,
+.recovery .actions {
+  margin-top: 26px;
+}
+.page-title .eyebrow,
+.page.narrow > .eyebrow,
+.crumb {
+  color: var(--cyan);
+}
+.project-card .card-art:has(.record) {
+  background: #23292f;
+}
+.card-art .record {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: #f5eee7;
+}
+.card-art .record svg {
+  color: #efb786;
+}
+.card-art:hover .record {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.page .project-heading.text-only {
+  padding-block: clamp(24px, 3vw, 44px);
+}
+.report {
+  scroll-margin-top: 20px;
+  padding-block: 16px;
+}
+.report summary {
+  padding: 10px 0;
+  line-height: 1.5;
+}
+.report[open] summary {
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.report :is(h2, h3, h4) {
+  margin-block: 1.5em 0.65em;
+  text-wrap: balance;
+}
+.report-table td {
+  vertical-align: top;
+  line-height: 1.55;
+}
+.page .empty,
+.recovery,
+.page[role='alert'] {
+  line-height: 1.6;
+}
+@media (max-width: 790px) {
+  .mast {
+    position: relative;
+    z-index: 10;
+  }
+  .mast .nav.open {
+    top: 100%;
+    gap: 2px;
+    padding: 12px 5vw 20px;
+    box-shadow: 0 18px 24px #0002;
+    max-height: calc(100dvh - 64px);
+    overflow: auto;
+  }
+  .mast .nav.open a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .mast .nav.open a:last-child {
+    margin-top: 8px;
+  }
+  .page {
+    padding-block: 36px 48px;
+  }
+  .footer-inner,
+  .footer-links {
+    row-gap: 16px;
+  }
+  .page .filters :is(input, select),
+  .composer :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .page .actions .button {
+    min-height: 44px;
+  }
+  .page-title h1,
+  .page.narrow h1 {
+    font-size: clamp(2rem, 9vw, 3.5rem);
+  }
+}

@@ -24,7 +24,7 @@ import Viewer, {
 } from './viewer'
 import { importedPose } from './imported-motion'
 import { labels, type ViewportLayout } from './viewport-layout'
-import { Boundary } from './main'
+import { Boundary } from './boundary'
 
 const scales = { mm: 1, cm: 0.1, m: 0.001, in: 1 / 25.4 } as const
 type Unit = keyof typeof scales
